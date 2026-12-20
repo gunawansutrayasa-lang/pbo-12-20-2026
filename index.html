@@ -1,153 +1,681 @@
-//tess
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f5f5ef" />
-  <title>Smart Load Balancer</title>
+  <meta name="theme-color" content="#f7f7f2" />
+  <title>SPLC — Smart Priority Load Control</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <script src="auth-service.js"></script>
+  <script>
+    // Proteksi halaman: wajib login sebelum melihat dashboard
+    if (!SPLCService.getSession()) {
+      window.location.replace("login.html");
+    }
+  </script>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Smart Load Balancer beranda">
-        <div class="brand-mark">⚡</div>
-        <div>
-          <div class="brand-name">Smart Load Balancer</div>
-          <div class="brand-subtitle">Pengelola daya rumah</div>
+  <div class="dashboard-canvas">
+    <div class="app-frame">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <a class="brand" href="#overview" data-view-target="overview" aria-label="SPLC Beranda">
+            <span class="brand-logo" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M4 4L11 9.5V19L4 14.5V4Z" fill="#111827"/>
+                <path d="M20 4L13 9.5V19L20 14.5V4Z" fill="#111827" fill-opacity="0.88"/>
+                <path d="M12 2L14.5 7.5L12 10L9.5 7.5L12 2Z" fill="#FDE047"/>
+              </svg>
+            </span>
+            <span class="brand-wordmark">SPLC</span>
+          </a>
+
+          <nav class="pill-nav" aria-label="Navigasi utama">
+            <button type="button" class="pill-nav-btn active" data-view="overview">Overview</button>
+            <button type="button" class="pill-nav-btn" data-view="channels">Channels</button>
+            <button type="button" class="pill-nav-btn" data-view="history">History</button>
+            <button type="button" class="pill-nav-btn" data-view="settings">Settings</button>
+          </nav>
         </div>
-      </a>
-      <div class="connection-pill" id="connectionPill">
-        <span class="status-dot"></span><span id="connectionText">Mode simulasi</span>
+
+        <div class="topbar-right">
+          <label class="search-pill" aria-label="Cari perangkat atau opsi">
+            <input type="search" id="searchInput" placeholder="Cari perangkat..." />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </label>
+
+          <button type="button" class="circle-icon-btn" id="modeBtn" title="Mode simulasi aktif" aria-label="Info mode simulasi">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+
+          <button type="button" class="circle-icon-btn has-dot" id="notifBtn" title="Notifikasi sistem" aria-label="Notifikasi sistem">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span class="notif-dot" id="notifDot"></span>
+          </button>
+
+          <div class="profile-chip">
+            <div class="profile-avatar" id="userAvatar" aria-hidden="true">DA</div>
+            <div class="profile-meta">
+              <strong id="userName">Demo Admin</strong>
+              <span id="userRole">Admin · SPLC</span>
+            </div>
+            <button type="button" class="logout-pill" id="logoutBtn" title="Keluar dari dashboard">Keluar</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Workspace Body: Minimalist Sidebar + Main Content -->
+      <div class="workspace-body">
+        <aside class="rail-sidebar" aria-label="Menu samping">
+          <div class="rail-group">
+            <button type="button" class="rail-btn active" data-view="overview" title="Overview" aria-label="Overview">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="2"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="2"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="2"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="2"></rect>
+              </svg>
+            </button>
+            <button type="button" class="rail-btn" data-view="history" title="Riwayat & Log" aria-label="Riwayat & Log">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15.5 14"></polyline>
+              </svg>
+            </button>
+            <button type="button" class="rail-btn" data-view="channels" title="Kontrol Beban / Channel" aria-label="Kontrol Beban">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+            </button>
+            <button type="button" class="rail-btn" data-view="settings" title="Pengaturan Daya" aria-label="Pengaturan Daya">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="21" x2="4" y2="14"></line>
+                <line x1="4" y1="10" x2="4" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12" y2="3"></line>
+                <line x1="20" y1="21" x2="20" y2="16"></line>
+                <line x1="20" y1="12" x2="20" y2="3"></line>
+                <line x1="1" y1="14" x2="7" y2="14"></line>
+                <line x1="9" y1="8" x2="15" y2="8"></line>
+                <line x1="17" y1="16" x2="23" y2="16"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="rail-bottom">
+            <button type="button" class="rail-btn" id="sidebarLogoutBtn" title="Logout" aria-label="Logout">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+          <!-- Page Heading Row -->
+          <div class="page-header">
+            <div>
+              <h1 id="pageTitle">System Overview</h1>
+              <p class="page-subtitle">
+                <span id="todayDate">Hari ini</span>
+                <span class="sep">·</span>
+                <span class="connection-inline" id="connectionPill">
+                  <span class="status-dot"></span>
+                  <span id="connectionText">Mode simulasi (Demo)</span>
+                </span>
+              </p>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="circle-icon-btn soft" data-view-target="settings" title="Atur kapasitas simulasi" aria-label="Pengaturan">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="4" y1="6" x2="20" y2="6"></line>
+                  <line x1="8" y1="12" x2="20" y2="12"></line>
+                  <line x1="4" y1="18" x2="16" y2="18"></line>
+                </svg>
+              </button>
+              <button type="button" class="circle-icon-btn soft" id="resetDemoBtn" title="Reset simulasi ke awal" aria-label="Reset simulasi">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- ================= VIEW: OVERVIEW (BENTO GRID) ================= -->
+          <section class="view-section active" id="view-overview" aria-label="System Overview">
+            <div class="bento-grid">
+              <!-- KARTU KIRI TINGGI: System Specifications -->
+              <article class="bento-card spec-card">
+                <div class="card-head">
+                  <div class="card-title-wrap">
+                    <span class="title-icon">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 10.5L12 3l9 7.5"></path>
+                        <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+                      </svg>
+                    </span>
+                    <h2>System Specifications</h2>
+                  </div>
+                  <button type="button" class="card-corner-btn" data-view-target="channels" title="Lihat semua channel" aria-label="Buka Channels">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="15 3 21 3 21 9"></polyline>
+                      <polyline points="9 21 3 21 3 15"></polyline>
+                      <line x1="21" y1="3" x2="14" y2="10"></line>
+                      <line x1="3" y1="21" x2="10" y2="14"></line>
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="spec-badges">
+                  <div class="spec-metric">
+                    <span class="metric-circle yellow" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                      </svg>
+                    </span>
+                    <div>
+                      <small>Tegangan</small>
+                      <strong id="voltageValue">12,1 V</strong>
+                    </div>
+                  </div>
+                  <div class="spec-metric">
+                    <span class="metric-circle lavender" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                      </svg>
+                    </span>
+                    <div>
+                      <small>Arus</small>
+                      <strong id="currentValue">1,55 A</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Ilustrasi SVG Rumah & Panel Kontrol -->
+                <div class="spec-illustration" aria-hidden="true">
+                  <svg viewBox="0 0 320 215" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="160" cy="190" rx="112" ry="13" fill="#E5E7EB" fill-opacity="0.6"/>
+                    <!-- Base Platform -->
+                    <rect x="74" y="176" width="172" height="10" rx="5" fill="#F1F5F9"/>
+                    <!-- Main House -->
+                    <path d="M88 106L160 54L232 106V176H88V106Z" fill="#FAFAFA" stroke="#E5E7EB" stroke-width="2"/>
+                    <!-- Side Depth -->
+                    <path d="M232 106L252 118V176H232V106Z" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.5"/>
+                    <!-- Roof Left/Right -->
+                    <path d="M68 112L160 42L252 112L242 124L160 60L78 124L68 112Z" fill="#E5E7EB" stroke="#CBD5E1" stroke-width="1.5"/>
+                    <!-- Roof Solar/Panel Grid -->
+                    <polygon points="154,60 160,55 224,102 212,111" fill="#475569" fill-opacity="0.88"/>
+                    <polygon points="140,70 151,62 209,113 196,122" fill="#334155" fill-opacity="0.85"/>
+                    <line x1="168" y1="68" x2="155" y2="78" stroke="#CBD5E1" stroke-width="1"/>
+                    <line x1="184" y1="80" x2="171" y2="90" stroke="#CBD5E1" stroke-width="1"/>
+                    <line x1="200" y1="92" x2="187" y2="102" stroke="#CBD5E1" stroke-width="1"/>
+                    <!-- Energy Conduit Line -->
+                    <path d="M208 106V152H228" stroke="#FDE047" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M208 106V152H228" stroke="#FACC15" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 4"/>
+                    <circle cx="208" cy="106" r="4.5" fill="#FDE047"/>
+                    <!-- Window -->
+                    <rect x="108" y="120" width="44" height="38" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.8"/>
+                    <rect x="114" y="126" width="32" height="26" rx="4" fill="#FEF9C3" fill-opacity="0.7"/>
+                    <!-- Door -->
+                    <rect x="166" y="122" width="30" height="54" rx="5" fill="#E2E8F0" fill-opacity="0.75" stroke="#CBD5E1" stroke-width="1.2"/>
+                    <!-- Control Unit Box -->
+                    <rect x="224" y="138" width="38" height="38" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8"/>
+                    <rect x="231" y="146" width="24" height="10" rx="3" fill="#EEF2FF"/>
+                    <circle cx="236" cy="166" r="3" fill="#22C55E"/>
+                    <circle cx="249" cy="166" r="3" fill="#FDE047"/>
+                  </svg>
+                </div>
+
+                <div class="spec-meta-row">
+                  <div>
+                    <strong class="spec-panel-name" id="capacityTitle">1.000 <small>W</small></strong>
+                    <span class="spec-panel-sub">Panel SPLC · Simulasi</span>
+                  </div>
+                  <span class="status-badge normal" id="conditionBadge">
+                    <span class="dot"></span>
+                    <span id="conditionValue">Normal</span>
+                  </span>
+                </div>
+
+                <div class="spec-mini-grid">
+                  <div class="spec-mini-box">
+                    <strong id="priorityPowerValue">15W</strong>
+                    <span>
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2"></path></svg>
+                      Prioritas
+                    </span>
+                  </div>
+                  <div class="spec-mini-box">
+                    <strong id="regularPowerValue">171W</strong>
+                    <span>
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                      Biasa
+                    </span>
+                  </div>
+                  <div class="spec-mini-box">
+                    <strong id="totalLoadMini">186W</strong>
+                    <span>
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M4 15l4-4 4 4 6-7"></path></svg>
+                      Total Load
+                    </span>
+                  </div>
+                </div>
+
+                <div class="spec-action-row">
+                  <button type="button" class="btn-yellow flex-1" id="simulateButton">
+                    Uji Pengurangan Beban
+                  </button>
+                  <button type="button" class="circle-icon-btn soft" data-view-target="settings" title="Pengaturan batas daya" aria-label="Pengaturan batas daya">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="3"></circle>
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                  </button>
+                </div>
+              </article>
+
+              <!-- KOLOM TENGAH -->
+              <div class="bento-col-mid">
+                <!-- Tengah Atas: KPI Total Daya -->
+                <article class="bento-card kpi-card">
+                  <div class="card-head">
+                    <div class="card-title-wrap">
+                      <span class="title-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                        </svg>
+                      </span>
+                      <h2>Total Daya Terpakai</h2>
+                    </div>
+                    <button type="button" class="card-corner-btn" data-view-target="history" title="Lihat riwayat beban" aria-label="Buka riwayat">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="7" y1="17" x2="17" y2="7"></line>
+                        <polyline points="7 7 17 7 17 17"></polyline>
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div class="kpi-value" id="currentPower">186 <small>W</small></div>
+                  <div class="kpi-meta">
+                    <span id="capacityLabel">Batas 1.000 W</span>
+                    <span class="trend-pill" id="usedPercent">19% terpakai</span>
+                  </div>
+                </article>
+
+                <!-- Tengah Tengah: Progress Bar Aktivitas Beban -->
+                <article class="bento-card activity-card">
+                  <div class="card-head">
+                    <div class="card-title-wrap">
+                      <span class="title-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="9"></circle>
+                          <path d="M12 7v5l3 2"></path>
+                        </svg>
+                      </span>
+                      <h2>Aktivitas Beban</h2>
+                    </div>
+                    <span class="mini-status-text" id="activeDevices">3 dari 4</span>
+                  </div>
+
+                  <div class="striped-meter-labels">
+                    <span>0W</span>
+                    <span id="meterMaxLabel">1.000 W</span>
+                  </div>
+                  <div class="striped-meter-track">
+                    <div class="striped-meter-fill" id="meterFill" style="width: 18.6%">
+                      <span class="meter-pill-marker" id="meterMarker">
+                        <span id="meterMarkerText">186 W</span>
+                        <span class="bolt-tiny" aria-hidden="true">⚡</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="status-inline-banner" id="statusBanner">
+                    <span class="banner-symbol" id="statusSymbol">✓</span>
+                    <div>
+                      <strong id="statusTitle">Semua terkendali</strong>
+                      <p id="statusDescription">Pemakaian daya masih dalam batas aman.</p>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- Tengah Bawah: Daftar Konsumsi Perangkat -->
+                <article class="bento-card consumption-card">
+                  <div class="card-head">
+                    <div class="card-title-wrap">
+                      <span class="title-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+                          <path d="M9 9h6M9 13h6M9 17h4"></path>
+                        </svg>
+                      </span>
+                      <h2>Konsumsi Perangkat</h2>
+                    </div>
+                    <span class="count-pill" id="deviceCount">3 perangkat aktif</span>
+                  </div>
+
+                  <div class="device-list" id="deviceList">
+                    <div class="device-card" data-device="lampu" data-search="channel 1 lampu utama prioritas kritis">
+                      <div class="device-symbol lamp" aria-hidden="true">☼</div>
+                      <div class="device-info">
+                        <strong>Lampu utama</strong>
+                        <span>Channel 1 · Prioritas</span>
+                      </div>
+                      <div class="device-stats">
+                        <strong>15 W</strong>
+                        <span>12 Jam</span>
+                      </div>
+                      <span class="device-status-badge active" data-status-for="lampu"><span class="dot"></span>Active</span>
+                      <label class="switch" title="Lampu utama (prioritas)">
+                        <input type="checkbox" checked data-id="lampu" />
+                        <span class="slider"></span>
+                      </label>
+                    </div>
+
+                    <div class="device-card" data-device="kipas" data-search="channel 2 kipas angin biasa">
+                      <div class="device-symbol fan" aria-hidden="true">✣</div>
+                      <div class="device-info">
+                        <strong>Kipas angin</strong>
+                        <span>Channel 2 · Biasa</span>
+                      </div>
+                      <div class="device-stats">
+                        <strong>45 W</strong>
+                        <span>6 Jam</span>
+                      </div>
+                      <span class="device-status-badge active" data-status-for="kipas"><span class="dot"></span>Active</span>
+                      <label class="switch" title="Nyalakan/matikan Kipas angin">
+                        <input type="checkbox" checked data-id="kipas" />
+                        <span class="slider"></span>
+                      </label>
+                    </div>
+
+                    <div class="device-card" data-device="pompa" data-search="channel 3 pompa mini biasa">
+                      <div class="device-symbol pump" aria-hidden="true">◉</div>
+                      <div class="device-info">
+                        <strong>Pompa mini</strong>
+                        <span>Channel 3 · Biasa</span>
+                      </div>
+                      <div class="device-stats">
+                        <strong>126 W</strong>
+                        <span>4 Jam</span>
+                      </div>
+                      <span class="device-status-badge active" data-status-for="pompa"><span class="dot"></span>Active</span>
+                      <label class="switch" title="Nyalakan/matikan Pompa mini">
+                        <input type="checkbox" checked data-id="pompa" />
+                        <span class="slider"></span>
+                      </label>
+                    </div>
+
+                    <div class="device-card" data-device="lampu2" data-search="channel 4 lampu tambahan biasa">
+                      <div class="device-symbol lamp" aria-hidden="true">☼</div>
+                      <div class="device-info">
+                        <strong>Lampu tambahan</strong>
+                        <span>Channel 4 · Biasa</span>
+                      </div>
+                      <div class="device-stats">
+                        <strong>20 W</strong>
+                        <span>2 Jam</span>
+                      </div>
+                      <span class="device-status-badge inactive" data-status-for="lampu2"><span class="dot"></span>Inactive</span>
+                      <label class="switch" title="Nyalakan/matikan Lampu tambahan">
+                        <input type="checkbox" data-id="lampu2" />
+                        <span class="slider"></span>
+                      </label>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <!-- KOLOM KANAN -->
+              <div class="bento-col-right">
+                <!-- Kanan Atas: Grafik Batang Riwayat Beban & Smart Mode -->
+                <article class="bento-card chart-card">
+                  <div class="card-head">
+                    <div class="card-title-wrap">
+                      <span class="title-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                          <polyline points="17 6 23 6 23 12"></polyline>
+                        </svg>
+                      </span>
+                      <h2>Load History</h2>
+                    </div>
+                    <button type="button" class="card-corner-btn" data-view-target="history" title="Log lengkap" aria-label="Buka log lengkap">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <polyline points="9 21 3 21 3 15"></polyline>
+                        <line x1="21" y1="3" x2="14" y2="10"></line>
+                        <line x1="3" y1="21" x2="10" y2="14"></line>
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div class="history-scale-row">
+                    <span>0 W</span>
+                    <span id="chartMid1">500 W</span>
+                    <span id="chartMid2">750 W</span>
+                    <span id="chartMax">1000 W</span>
+                  </div>
+                  <div class="spark-bars" id="loadBarChart" aria-label="Grafik riwayat beban jam 06:00 hingga 24:00"></div>
+                  <div class="history-time-row">
+                    <span>06:00</span>
+                    <span>12:00</span>
+                    <span>18:00</span>
+                    <span>24:00</span>
+                  </div>
+
+                  <div class="chart-summary-grid">
+                    <div class="summary-box">
+                      <strong id="summaryActiveWatt">186 W</strong>
+                      <span><i class="legend-dot yellow"></i> Daya aktif</span>
+                    </div>
+                    <div class="summary-box">
+                      <strong id="summarySpareWatt">814 W</strong>
+                      <span><i class="legend-dot lavender"></i> Sisa kapasitas</span>
+                    </div>
+                  </div>
+
+                  <div class="smart-mode-row">
+                    <div class="smart-mode-info">
+                      <span class="leaf-circle" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+                          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+                        </svg>
+                      </span>
+                      <div>
+                        <strong>Smart Load Control</strong>
+                        <small>Auto-cut beban non-prioritas saat overload</small>
+                      </div>
+                    </div>
+                    <label class="switch dark" title="Aktifkan mode Smart Load Control">
+                      <input type="checkbox" id="smartModeToggle" checked />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </article>
+
+                <!-- Kanan Bawah: Semi-Doughnut Distribusi Energi -->
+                <article class="bento-card donut-card">
+                  <div class="card-head">
+                    <div class="card-title-wrap">
+                      <span class="title-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+                          <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+                        </svg>
+                      </span>
+                      <h2>Energy Distribution</h2>
+                    </div>
+                    <span class="shed-chip" id="shedChip">Diputus: <strong id="shedDevices">0</strong></span>
+                  </div>
+
+                  <div class="semi-donut-wrap">
+                    <svg viewBox="0 0 220 124" class="semi-donut-svg" aria-label="Grafik setengah donat distribusi energi">
+                      <!-- Track Background -->
+                      <path d="M 24 108 A 86 86 0 0 1 196 108" fill="none" stroke="#EEF2F6" stroke-width="18" stroke-linecap="round"/>
+                      <!-- Segment 1: Biasa Utama (Yellow) -->
+                      <path id="donutSegRegular" d="M 24 108 A 86 86 0 0 1 196 108" fill="none" stroke="#FDE047" stroke-width="18" stroke-linecap="butt"/>
+                      <!-- Segment 2: Prioritas (Lavender) -->
+                      <path id="donutSegPriority" d="M 24 108 A 86 86 0 0 1 196 108" fill="none" stroke="#A5B4FC" stroke-width="18" stroke-linecap="butt"/>
+                      <!-- Segment 3: Beban Lain / Cadangan (Soft Grey-Blue) -->
+                      <path id="donutSegOther" d="M 24 108 A 86 86 0 0 1 196 108" fill="none" stroke="#CBD5E1" stroke-width="18" stroke-linecap="butt"/>
+                    </svg>
+                    <div class="donut-center-text">
+                      <strong id="donutTotal">186 W</strong>
+                      <span>Pemakaian aktif</span>
+                    </div>
+                  </div>
+
+                  <div class="donut-legend">
+                    <span><i class="legend-dot yellow"></i>Biasa <b id="pctRegular">92%</b></span>
+                    <span><i class="legend-dot lavender"></i>Prioritas <b id="pctPriority">8%</b></span>
+                    <span><i class="legend-dot slate"></i>Lainnya <b id="pctOther">0%</b></span>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- ================= SECTION: CHANNELS (PRIORITAS & KONTROL) ================= -->
+          <section class="view-section" id="view-channels" aria-label="Manajemen Channel">
+            <div class="section-band-header">
+              <h2>Channels &amp; Prioritas</h2>
+              <p>Urutan prioritas pemutusan beban dan kontrol cepat simulasi.</p>
+            </div>
+            <div class="subview-grid">
+              <article class="bento-card">
+                <div class="card-head">
+                  <div class="card-title-wrap">
+                    <span class="title-icon">≡</span>
+                    <h2>Prioritas Beban</h2>
+                  </div>
+                  <span class="count-pill">4 Channel</span>
+                </div>
+                <p class="card-desc">Perangkat prioritas akan dipertahankan saat daya perlu dikurangi otomatis.</p>
+                <div class="priority-list">
+                  <div class="priority-row"><span class="priority-number">1</span><div><strong>Lampu utama (Channel 1)</strong><small>Dipertahankan · 15 W</small></div><span class="priority-tag safe">Kritis</span></div>
+                  <div class="priority-row"><span class="priority-number">2</span><div><strong>Kipas angin (Channel 2)</strong><small>Dapat dimatikan otomatis · 45 W</small></div><span class="priority-tag normal">Biasa</span></div>
+                  <div class="priority-row"><span class="priority-number">3</span><div><strong>Pompa mini (Channel 3)</strong><small>Dapat dimatikan otomatis · 126 W</small></div><span class="priority-tag normal">Biasa</span></div>
+                  <div class="priority-row"><span class="priority-number">4</span><div><strong>Lampu tambahan (Channel 4)</strong><small>Dapat dimatikan otomatis · 20 W</small></div><span class="priority-tag normal">Biasa</span></div>
+                </div>
+              </article>
+
+              <article class="bento-card">
+                <div class="card-head">
+                  <div class="card-title-wrap">
+                    <span class="title-icon">⚡</span>
+                    <h2>Kontrol Cepat Channel</h2>
+                  </div>
+                </div>
+                <p class="card-desc">Gunakan sakelar pada bagian <strong>Konsumsi Perangkat</strong> di atas atau tombol uji di bawah ini untuk memperagakan pemutusan beban otomatis.</p>
+                <div class="quick-stats-row">
+                  <div class="summary-box">
+                    <strong id="channelsActiveStat">3 / 4</strong>
+                    <span>Perangkat menyala</span>
+                  </div>
+                  <div class="summary-box">
+                    <strong id="channelsShedStat">0</strong>
+                    <span>Diputus otomatis</span>
+                  </div>
+                </div>
+                <button type="button" class="btn-yellow full-width" id="simulateButtonChannels">
+                  Jalankan Uji Pengurangan Beban
+                </button>
+              </article>
+            </div>
+          </section>
+
+          <!-- ================= SECTION: HISTORY ================= -->
+          <section class="view-section" id="view-history" aria-label="Riwayat Sistem">
+            <div class="section-band-header">
+              <h2>Riwayat Sistem</h2>
+              <p>Log aktivitas perangkat, perubahan kapasitas, dan pemutusan beban otomatis.</p>
+            </div>
+            <article class="bento-card">
+              <div class="card-head">
+                <div class="card-title-wrap">
+                  <span class="title-icon">◷</span>
+                  <h2>Riwayat Sistem</h2>
+                </div>
+                <button type="button" class="btn-ghost-sm" id="clearHistory">Hapus riwayat</button>
+              </div>
+              <p class="card-desc">Semua aktivitas simulasi, perubahan kapasitas, dan pemutusan beban otomatis tersimpan di <code>localStorage</code>.</p>
+              <div class="history-list" id="historyList"></div>
+            </article>
+          </section>
+
+          <!-- ================= SECTION: SETTINGS ================= -->
+          <section class="view-section" id="view-settings" aria-label="Pengaturan Daya">
+            <div class="section-band-header">
+              <h2>Pengaturan Daya</h2>
+              <p>Konfigurasi kapasitas simulasi serta informasi akun dan integrasi database.</p>
+            </div>
+            <div class="subview-grid">
+              <article class="bento-card">
+                <div class="card-head">
+                  <div class="card-title-wrap">
+                    <span class="title-icon">⌂</span>
+                    <h2>Kapasitas Simulasi</h2>
+                  </div>
+                </div>
+                <p class="card-desc">Atur batas daya maksimum untuk simulasi rumah.</p>
+                <div class="capacity-options" role="group" aria-label="Pilih kapasitas simulasi">
+                  <button type="button" class="capacity-btn active" data-capacity="1000">1.000 W</button>
+                  <button type="button" class="capacity-btn" data-capacity="1500">1.500 W</button>
+                  <button type="button" class="capacity-btn" data-capacity="2200">2.200 W</button>
+                </div>
+                <p class="note">Kapasitas ini hanya untuk simulasi, bukan pengukuran listrik PLN.</p>
+              </article>
+
+              <article class="bento-card">
+                <div class="card-head">
+                  <div class="card-title-wrap">
+                    <span class="title-icon">⚙</span>
+                    <h2>Akun &amp; Integrasi</h2>
+                  </div>
+                </div>
+                <div class="settings-kv">
+                  <div><span>Pengguna aktif</span><strong id="settingsUser">Demo Admin</strong></div>
+                  <div><span>Email</span><strong id="settingsEmail">admin@splc.local</strong></div>
+                  <div><span>Mode data</span><strong>Demo (localStorage)</strong></div>
+                  <div><span>Skema DB</span><strong>database/schema.sql (MySQL)</strong></div>
+                </div>
+                <button type="button" class="btn-outline-danger full-width" id="settingsLogoutBtn">Keluar dari Akun</button>
+              </article>
+            </div>
+          </section>
+
+          <div class="disclaimer">
+            <strong>Catatan prototype:</strong> angka daya dan kontrol perangkat pada halaman ini masih berupa simulasi (fallback <code>localStorage</code>). Belum terhubung langsung ke ESP32-S3, INA219, modul MOSFET, atau server MySQL.
+          </div>
+
+          <footer class="app-footer">
+            <span>SPLC · Smart Priority Load Control</span>
+            <span>Dashboard Prototype · v2.0</span>
+          </footer>
+        </main>
       </div>
-    </header>
-
-    <main>
-      <section class="welcome-row">
-        <div>
-          <p class="eyebrow">DASHBOARD RUMAH</p>
-          <h1>Halo, selamat datang 👋</h1>
-          <h1>Halo, Ganteng</h1>
-
-          <p class="muted">Pantau dan atur penggunaan listrik rumah dengan mudah.</p>
-        </div>
-        <div class="date-chip" id="todayDate">Hari ini</div>
-      </section>
-
-      <section class="overview-grid">
-        <article class="card power-card">
-          <div class="card-heading">
-            <div>
-              <p class="eyebrow light">PEMAKAIAN SAAT INI</p>
-              <h2 id="currentPower">186 <small>W</small></h2>
-            </div>
-            <div class="power-icon">ϟ</div>
-          </div>
-          <div class="meter-track"><div class="meter-fill" id="meterFill" style="width: 18.6%"></div></div>
-          <div class="meter-labels"><span id="usedPercent">19% terpakai</span><span id="capacityLabel">Batas 1.000 W</span></div>
-          <div class="power-footer">
-            <div><span class="tiny-label">Tegangan</span><strong id="voltageValue">12,1 V</strong></div>
-            <div><span class="tiny-label">Arus</span><strong id="currentValue">1,55 A</strong></div>
-            <div><span class="tiny-label">Kondisi</span><strong class="healthy" id="conditionValue">Normal</strong></div>
-          </div>
-        </article>
-
-        <article class="card capacity-card">
-          <div class="card-heading">
-            <div>
-              <p class="eyebrow">KAPASITAS SIMULASI</p>
-              <h2 id="capacityTitle">1.000 <small>W</small></h2>
-            </div>
-            <span class="capacity-icon">⌂</span>
-          </div>
-          <p class="muted small">Atur batas daya untuk simulasi rumah.</p>
-          <div class="capacity-options" role="group" aria-label="Pilih kapasitas simulasi">
-            <button class="capacity-btn active" data-capacity="1000">1.000 W</button>
-            <button class="capacity-btn" data-capacity="1500">1.500 W</button>
-            <button class="capacity-btn" data-capacity="2200">2.200 W</button>
-          </div>
-          <p class="note">Kapasitas ini hanya untuk simulasi, bukan pengukuran listrik PLN.</p>
-        </article>
-      </section>
-
-      <section class="section-block">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">KONTROL PERANGKAT</p>
-            <h2>Perangkat rumah</h2>
-            <p class="muted small">Nyalakan atau matikan perangkat sesuai kebutuhan.</p>
-          </div>
-          <span class="device-count" id="deviceCount">3 perangkat aktif</span>
-        </div>
-        <div class="device-list" id="deviceList">
-          <article class="device-card" data-device="lampu">
-            <div class="device-symbol lamp">☼</div>
-            <div class="device-info"><strong>Lampu utama</strong><span>Perangkat prioritas</span><small>15 W</small></div>
-            <label class="switch"><input type="checkbox" checked data-id="lampu" /><span class="slider"></span></label>
-          </article>
-          <article class="device-card" data-device="kipas">
-            <div class="device-symbol fan">✣</div>
-            <div class="device-info"><strong>Kipas angin</strong><span>Perangkat biasa</span><small>45 W</small></div>
-            <label class="switch"><input type="checkbox" checked data-id="kipas" /><span class="slider"></span></label>
-          </article>
-          <article class="device-card" data-device="pompa">
-            <div class="device-symbol pump">◉</div>
-            <div class="device-info"><strong>Pompa mini</strong><span>Perangkat biasa</span><small>126 W</small></div>
-            <label class="switch"><input type="checkbox" checked data-id="pompa" /><span class="slider"></span></label>
-          </article>
-          <article class="device-card" data-device="lampu2">
-            <div class="device-symbol lamp">☼</div>
-            <div class="device-info"><strong>Lampu tambahan</strong><span>Perangkat biasa</span><small>20 W</small></div>
-            <label class="switch"><input type="checkbox" data-id="lampu2" /><span class="slider"></span></label>
-          </article>
-        </div>
-      </section>
-
-      <section class="section-block two-column">
-        <article class="card priority-card">
-          <div class="section-heading compact">
-            <div><p class="eyebrow">PENGATURAN</p><h2>Prioritas beban</h2></div>
-            <span class="mini-icon">≡</span>
-          </div>
-          <p class="muted small">Perangkat prioritas akan dipertahankan saat daya perlu dikurangi.</p>
-          <div class="priority-row"><span class="priority-number">1</span><div><strong>Lampu utama</strong><small>Dipertahankan</small></div><span class="priority-tag safe">Kritis</span></div>
-          <div class="priority-row"><span class="priority-number">2</span><div><strong>Kipas angin</strong><small>Dapat dimatikan otomatis</small></div><span class="priority-tag normal">Biasa</span></div>
-          <div class="priority-row"><span class="priority-number">3</span><div><strong>Pompa mini</strong><small>Dapat dimatikan otomatis</small></div><span class="priority-tag normal">Biasa</span></div>
-          <div class="priority-row"><span class="priority-number">4</span><div><strong>Lampu tambahan</strong><small>Dapat dimatikan otomatis</small></div><span class="priority-tag normal">Biasa</span></div>
-        </article>
-
-        <article class="card status-card">
-          <div class="section-heading compact">
-            <div><p class="eyebrow">PEMANTAUAN</p><h2>Status sistem</h2></div>
-            <span class="mini-icon">◷</span>
-          </div>
-          <div class="status-banner" id="statusBanner">
-            <span class="status-symbol">✓</span>
-            <div><strong id="statusTitle">Semua terkendali</strong><p id="statusDescription">Pemakaian daya masih dalam batas aman.</p></div>
-          </div>
-          <div class="status-detail"><span>Perangkat menyala</span><strong id="activeDevices">3 dari 4</strong></div>
-          <div class="status-detail"><span>Perangkat diputus otomatis</span><strong id="shedDevices">0</strong></div>
-          <button class="primary-button full-button" id="simulateButton">Uji pengurangan beban</button>
-          <p class="note">Uji ini hanya mengubah simulasi pada halaman.</p>
-        </article>
-      </section>
-
-      <section class="section-block">
-        <div class="section-heading">
-          <div><p class="eyebrow">AKTIVITAS</p><h2>Riwayat sistem</h2></div>
-          <button class="text-button" id="clearHistory">Hapus riwayat</button>
-        </div>
-        <div class="history-card" id="historyList">
-          <div class="history-item"><span class="history-dot green"></span><div><strong>Sistem siap digunakan</strong><small>Dashboard simulasi telah dibuka</small></div><time>Sekarang</time></div>
-        </div>
-      </section>
-
-      <div class="disclaimer"><strong>Catatan prototype:</strong> angka daya dan kontrol perangkat pada halaman ini masih berupa simulasi. Belum terhubung ke ESP32-S3, INA219, atau modul MOSFET.</div>
-    </main>
-
-    <footer><span>Smart Load Balancer</span><span>Prototype dashboard · v1.0</span></footer>
+    </div>
   </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>

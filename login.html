@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f7f2" />
+  <title>Masuk — SPLC (Smart Priority Load Control)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="auth-body">
+  <div class="auth-wrapper">
+    <main class="auth-shell">
+      <!-- Sisi Kiri: Brand & Ringkasan Visual -->
+      <section class="auth-visual" aria-label="Tentang SPLC">
+        <div class="auth-brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M4 4L11 9.5V19L4 14.5V4Z" fill="#111827"/>
+              <path d="M20 4L13 9.5V19L20 14.5V4Z" fill="#111827" fill-opacity="0.88"/>
+              <path d="M12 2L14.5 7.5L12 10L9.5 7.5L12 2Z" fill="#FDE047"/>
+            </svg>
+          </div>
+          <div>
+            <div class="auth-brand-title">SPLC</div>
+            <div class="auth-brand-sub">Smart Priority Load Control</div>
+          </div>
+        </div>
+
+        <div class="auth-copy">
+          <span class="auth-eyebrow">ENERGY MANAGEMENT SYSTEM</span>
+          <h1>Kendali beban pintar dalam satu tampilan bersih.</h1>
+          <p>
+            Pantau daya, tegangan, arus, dan atur prioritas perangkat secara otomatis saat beban mendekati batas kapasitas.
+          </p>
+        </div>
+
+        <!-- Ilustrasi SVG Smart Home Panel -->
+        <div class="auth-illustration" aria-hidden="true">
+          <svg viewBox="0 0 360 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="180" cy="196" rx="115" ry="14" fill="#E2E8F0" fill-opacity="0.55"/>
+            <!-- Main House Body -->
+            <path d="M98 112L180 56L262 112V182C262 186.418 258.418 190 254 190H106C101.582 190 98 186.418 98 182V112Z" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
+            <!-- Roof -->
+            <path d="M78 118L180 44L282 118L272 130L180 62L88 130L78 118Z" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
+            <!-- Solar Panel Array on Roof -->
+            <polygon points="154,68 180,49 235,88 209,107" fill="#1E293B" fill-opacity="0.82"/>
+            <line x1="172" y1="62" x2="218" y2="95" stroke="#94A3B8" stroke-width="1"/>
+            <line x1="191" y1="56" x2="164" y2="75" stroke="#94A3B8" stroke-width="1"/>
+            <line x1="208" y1="68" x2="181" y2="87" stroke="#94A3B8" stroke-width="1"/>
+            <line x1="224" y1="80" x2="197" y2="99" stroke="#94A3B8" stroke-width="1"/>
+            <!-- Energy Flow Highlight -->
+            <path d="M222 98V154H244" stroke="#FDE047" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="222" cy="98" r="5" fill="#FDE047"/>
+            <!-- Windows -->
+            <rect x="122" y="128" width="42" height="36" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+            <rect x="128" y="134" width="30" height="24" rx="5" fill="#FEF9C3" fill-opacity="0.65"/>
+            <!-- Door -->
+            <rect x="182" y="128" width="30" height="62" rx="6" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.5"/>
+            <circle cx="204" cy="160" r="2.5" fill="#94A3B8"/>
+            <!-- Smart Control Box -->
+            <rect x="242" y="138" width="42" height="52" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+            <rect x="250" y="148" width="26" height="14" rx="4" fill="#EEF2FF"/>
+            <circle cx="256" cy="174" r="3" fill="#22C55E"/>
+            <circle cx="268" cy="174" r="3" fill="#FDE047"/>
+            <!-- Floating Mini Badges -->
+            <g transform="translate(26, 68)">
+              <rect width="84" height="36" rx="18" fill="#FFFFFF" stroke="#ECEEF2"/>
+              <circle cx="20" cy="18" r="10" fill="#FEF08A"/>
+              <path d="M21 12L16.5 18.5H20L19 24L23.5 17.5H20L21 12Z" fill="#111827"/>
+              <text x="36" y="16" fill="#6B7280" font-size="8" font-family="Plus Jakarta Sans, sans-serif" font-weight="600">Status</text>
+              <text x="36" y="26" fill="#111827" font-size="9.5" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">Normal</text>
+            </g>
+            <g transform="translate(248, 36)">
+              <rect width="86" height="36" rx="18" fill="#FFFFFF" stroke="#ECEEF2"/>
+              <circle cx="20" cy="18" r="10" fill="#C7D2FE"/>
+              <path d="M16 19C16 16.8 17.8 15 20 15C22.2 15 24 16.8 24 19" stroke="#312E81" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="20" cy="20.5" r="1.5" fill="#312E81"/>
+              <text x="36" y="16" fill="#6B7280" font-size="8" font-family="Plus Jakarta Sans, sans-serif" font-weight="600">Beban</text>
+              <text x="36" y="26" fill="#111827" font-size="9.5" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">Auto-Cut</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="auth-highlights">
+          <div class="auth-stat">
+            <strong>4 Channel</strong>
+            <span>Kontrol & prioritas beban</span>
+          </div>
+          <div class="auth-stat">
+            <strong>Auto-Shed</strong>
+            <span>Proteksi overload otomatis</span>
+          </div>
+          <div class="auth-stat">
+            <strong>Demo Ready</strong>
+            <span>LocalStorage & skema MySQL</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sisi Kanan: Form Login / Register -->
+      <section class="auth-form-card">
+        <div class="auth-tabs" role="tablist" aria-label="Mode autentikasi">
+          <button type="button" class="auth-tab active" role="tab" aria-selected="true" data-mode="login" id="tabLogin">
+            Masuk
+          </button>
+          <button type="button" class="auth-tab" role="tab" aria-selected="false" data-mode="register" id="tabRegister">
+            Daftar
+          </button>
+        </div>
+
+        <div class="auth-form-header">
+          <h2 id="authTitle">Selamat datang kembali</h2>
+          <p id="authSubtitle">Masuk untuk memantau dan mengelola beban listrik SPLC.</p>
+        </div>
+
+        <div class="auth-alert" id="authAlert" role="alert" hidden></div>
+
+        <!-- Form Login -->
+        <form id="loginForm" class="auth-form" novalidate>
+          <div class="form-field">
+            <label for="loginEmail">Email atau Username</label>
+            <input type="text" id="loginEmail" name="email" placeholder="admin@splc.local" autocomplete="username" required />
+          </div>
+          <div class="form-field">
+            <label for="loginPassword">Kata Sandi</label>
+            <div class="password-input-wrap">
+              <input type="password" id="loginPassword" name="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required />
+              <button type="button" class="pw-toggle" data-target="loginPassword" aria-label="Tampilkan kata sandi">Lihat</button>
+            </div>
+          </div>
+          <button type="submit" class="btn-yellow full-width">Masuk ke Dashboard</button>
+
+          <button type="button" class="btn-ghost full-width" id="fillDemoBtn">
+            Gunakan Akun Demo (admin@splc.local)
+          </button>
+        </form>
+
+        <!-- Form Register -->
+        <form id="registerForm" class="auth-form" novalidate hidden>
+          <div class="form-field">
+            <label for="regUsername">Nama Lengkap / Username</label>
+            <input type="text" id="regUsername" name="username" placeholder="Contoh: Budi Santoso" autocomplete="name" required />
+          </div>
+          <div class="form-field">
+            <label for="regEmail">Email</label>
+            <input type="email" id="regEmail" name="email" placeholder="nama@email.com" autocomplete="email" required />
+          </div>
+          <div class="form-field">
+            <label for="regPassword">Kata Sandi</label>
+            <div class="password-input-wrap">
+              <input type="password" id="regPassword" name="password" placeholder="Minimal 6 karakter" autocomplete="new-password" required />
+              <button type="button" class="pw-toggle" data-target="regPassword" aria-label="Tampilkan kata sandi">Lihat</button>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="regConfirm">Konfirmasi Kata Sandi</label>
+            <input type="password" id="regConfirm" name="confirm" placeholder="Ulangi kata sandi" autocomplete="new-password" required />
+          </div>
+          <button type="submit" class="btn-yellow full-width">Buat Akun &amp; Masuk</button>
+        </form>
+
+        <div class="auth-footer-note">
+          <span class="badge-dot green"></span>
+          <span>Mode Demo aktif (<code>localStorage</code>) · Siap disambungkan ke MySQL melalui <code>auth-service.js</code>.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="auth-service.js"></script>
+  <script>
+    (function () {
+      SPLCService.ensureDemoUser();
+
+      // Jika sudah login, langsung arahkan ke dashboard
+      if (SPLCService.getSession()) {
+        window.location.replace("index.html");
+        return;
+      }
+
+      const tabLogin = document.getElementById("tabLogin");
+      const tabRegister = document.getElementById("tabRegister");
+      const loginForm = document.getElementById("loginForm");
+      const registerForm = document.getElementById("registerForm");
+      const authTitle = document.getElementById("authTitle");
+      const authSubtitle = document.getElementById("authSubtitle");
+      const authAlert = document.getElementById("authAlert");
+      const fillDemoBtn = document.getElementById("fillDemoBtn");
+
+      function showAlert(message, type = "error") {
+        authAlert.textContent = message;
+        authAlert.className = `auth-alert ${type}`;
+        authAlert.hidden = false;
+      }
+
+      function clearAlert() {
+        authAlert.hidden = true;
+        authAlert.textContent = "";
+      }
+
+      function setMode(mode) {
+        clearAlert();
+        const isLogin = mode === "login";
+        tabLogin.classList.toggle("active", isLogin);
+        tabLogin.setAttribute("aria-selected", String(isLogin));
+        tabRegister.classList.toggle("active", !isLogin);
+        tabRegister.setAttribute("aria-selected", String(!isLogin));
+
+        loginForm.hidden = !isLogin;
+        registerForm.hidden = isLogin;
+
+        authTitle.textContent = isLogin ? "Selamat datang kembali" : "Buat akun SPLC baru";
+        authSubtitle.textContent = isLogin
+          ? "Masuk untuk memantau dan mengelola beban listrik SPLC."
+          : "Daftar akun demo lokal untuk mencoba kontrol beban prioritas.";
+      }
+
+      tabLogin.addEventListener("click", () => setMode("login"));
+      tabRegister.addEventListener("click", () => setMode("register"));
+
+      document.querySelectorAll(".pw-toggle").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const input = document.getElementById(btn.dataset.target);
+          const isPassword = input.type === "password";
+          input.type = isPassword ? "text" : "password";
+          btn.textContent = isPassword ? "Tutup" : "Lihat";
+        });
+      });
+
+      fillDemoBtn.addEventListener("click", () => {
+        document.getElementById("loginEmail").value = SPLCService.DEFAULT_DEMO_USER.email;
+        document.getElementById("loginPassword").value = SPLCService.DEFAULT_DEMO_USER.password;
+        showAlert("Akun demo diisi. Klik 'Masuk ke Dashboard'.", "info");
+      });
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearAlert();
+        const email = document.getElementById("loginEmail").value;
+        const password = document.getElementById("loginPassword").value;
+        const result = await SPLCService.loginUser({ email, password });
+        if (!result.ok) {
+          showAlert(result.message || "Gagal masuk.", "error");
+          return;
+        }
+        window.location.href = "index.html";
+      });
+
+      registerForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearAlert();
+        const username = document.getElementById("regUsername").value;
+        const email = document.getElementById("regEmail").value;
+        const password = document.getElementById("regPassword").value;
+        const confirm = document.getElementById("regConfirm").value;
+
+        if (password !== confirm) {
+          showAlert("Konfirmasi kata sandi tidak cocok.", "error");
+          return;
+        }
+
+        const result = await SPLCService.registerUser({ username, email, password });
+        if (!result.ok) {
+          showAlert(result.message || "Pendaftaran gagal.", "error");
+          return;
+        }
+        window.location.href = "index.html";
+      });
+    })();
+  </script>
+</body>
+</html>

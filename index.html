@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f5f5ef" />
+  <title>Smart Load Balancer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Smart Load Balancer beranda">
+        <div class="brand-mark">⚡</div>
+        <div>
+          <div class="brand-name">Smart Load Balancer</div>
+          <div class="brand-subtitle">Pengelola daya rumah</div>
+        </div>
+      </a>
+      <div class="connection-pill" id="connectionPill">
+        <span class="status-dot"></span><span id="connectionText">Mode simulasi</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="welcome-row">
+        <div>
+          <p class="eyebrow">DASHBOARD RUMAH</p>
+          <h1>Halo, selamat datang 👋</h1>
+          <p class="muted">Pantau dan atur penggunaan listrik rumah dengan mudah.</p>
+        </div>
+        <div class="date-chip" id="todayDate">Hari ini</div>
+      </section>
+
+      <section class="overview-grid">
+        <article class="card power-card">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow light">PEMAKAIAN SAAT INI</p>
+              <h2 id="currentPower">186 <small>W</small></h2>
+            </div>
+            <div class="power-icon">ϟ</div>
+          </div>
+          <div class="meter-track"><div class="meter-fill" id="meterFill" style="width: 18.6%"></div></div>
+          <div class="meter-labels"><span id="usedPercent">19% terpakai</span><span id="capacityLabel">Batas 1.000 W</span></div>
+          <div class="power-footer">
+            <div><span class="tiny-label">Tegangan</span><strong id="voltageValue">12,1 V</strong></div>
+            <div><span class="tiny-label">Arus</span><strong id="currentValue">1,55 A</strong></div>
+            <div><span class="tiny-label">Kondisi</span><strong class="healthy" id="conditionValue">Normal</strong></div>
+          </div>
+        </article>
+
+        <article class="card capacity-card">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">KAPASITAS SIMULASI</p>
+              <h2 id="capacityTitle">1.000 <small>W</small></h2>
+            </div>
+            <span class="capacity-icon">⌂</span>
+          </div>
+          <p class="muted small">Atur batas daya untuk simulasi rumah.</p>
+          <div class="capacity-options" role="group" aria-label="Pilih kapasitas simulasi">
+            <button class="capacity-btn active" data-capacity="1000">1.000 W</button>
+            <button class="capacity-btn" data-capacity="1500">1.500 W</button>
+            <button class="capacity-btn" data-capacity="2200">2.200 W</button>
+          </div>
+          <p class="note">Kapasitas ini hanya untuk simulasi, bukan pengukuran listrik PLN.</p>
+        </article>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">KONTROL PERANGKAT</p>
+            <h2>Perangkat rumah</h2>
+            <p class="muted small">Nyalakan atau matikan perangkat sesuai kebutuhan.</p>
+          </div>
+          <span class="device-count" id="deviceCount">3 perangkat aktif</span>
+        </div>
+        <div class="device-list" id="deviceList">
+          <article class="device-card" data-device="lampu">
+            <div class="device-symbol lamp">☼</div>
+            <div class="device-info"><strong>Lampu utama</strong><span>Perangkat prioritas</span><small>15 W</small></div>
+            <label class="switch"><input type="checkbox" checked data-id="lampu" /><span class="slider"></span></label>
+          </article>
+          <article class="device-card" data-device="kipas">
+            <div class="device-symbol fan">✣</div>
+            <div class="device-info"><strong>Kipas angin</strong><span>Perangkat biasa</span><small>45 W</small></div>
+            <label class="switch"><input type="checkbox" checked data-id="kipas" /><span class="slider"></span></label>
+          </article>
+          <article class="device-card" data-device="pompa">
+            <div class="device-symbol pump">◉</div>
+            <div class="device-info"><strong>Pompa mini</strong><span>Perangkat biasa</span><small>126 W</small></div>
+            <label class="switch"><input type="checkbox" checked data-id="pompa" /><span class="slider"></span></label>
+          </article>
+          <article class="device-card" data-device="lampu2">
+            <div class="device-symbol lamp">☼</div>
+            <div class="device-info"><strong>Lampu tambahan</strong><span>Perangkat biasa</span><small>20 W</small></div>
+            <label class="switch"><input type="checkbox" data-id="lampu2" /><span class="slider"></span></label>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-block two-column">
+        <article class="card priority-card">
+          <div class="section-heading compact">
+            <div><p class="eyebrow">PENGATURAN</p><h2>Prioritas beban</h2></div>
+            <span class="mini-icon">≡</span>
+          </div>
+          <p class="muted small">Perangkat prioritas akan dipertahankan saat daya perlu dikurangi.</p>
+          <div class="priority-row"><span class="priority-number">1</span><div><strong>Lampu utama</strong><small>Dipertahankan</small></div><span class="priority-tag safe">Kritis</span></div>
+          <div class="priority-row"><span class="priority-number">2</span><div><strong>Kipas angin</strong><small>Dapat dimatikan otomatis</small></div><span class="priority-tag normal">Biasa</span></div>
+          <div class="priority-row"><span class="priority-number">3</span><div><strong>Pompa mini</strong><small>Dapat dimatikan otomatis</small></div><span class="priority-tag normal">Biasa</span></div>
+          <div class="priority-row"><span class="priority-number">4</span><div><strong>Lampu tambahan</strong><small>Dapat dimatikan otomatis</small></div><span class="priority-tag normal">Biasa</span></div>
+        </article>
+
+        <article class="card status-card">
+          <div class="section-heading compact">
+            <div><p class="eyebrow">PEMANTAUAN</p><h2>Status sistem</h2></div>
+            <span class="mini-icon">◷</span>
+          </div>
+          <div class="status-banner" id="statusBanner">
+            <span class="status-symbol">✓</span>
+            <div><strong id="statusTitle">Semua terkendali</strong><p id="statusDescription">Pemakaian daya masih dalam batas aman.</p></div>
+          </div>
+          <div class="status-detail"><span>Perangkat menyala</span><strong id="activeDevices">3 dari 4</strong></div>
+          <div class="status-detail"><span>Perangkat diputus otomatis</span><strong id="shedDevices">0</strong></div>
+          <button class="primary-button full-button" id="simulateButton">Uji pengurangan beban</button>
+          <p class="note">Uji ini hanya mengubah simulasi pada halaman.</p>
+        </article>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading">
+          <div><p class="eyebrow">AKTIVITAS</p><h2>Riwayat sistem</h2></div>
+          <button class="text-button" id="clearHistory">Hapus riwayat</button>
+        </div>
+        <div class="history-card" id="historyList">
+          <div class="history-item"><span class="history-dot green"></span><div><strong>Sistem siap digunakan</strong><small>Dashboard simulasi telah dibuka</small></div><time>Sekarang</time></div>
+        </div>
+      </section>
+
+      <div class="disclaimer"><strong>Catatan prototype:</strong> angka daya dan kontrol perangkat pada halaman ini masih berupa simulasi. Belum terhubung ke ESP32-S3, INA219, atau modul MOSFET.</div>
+    </main>
+
+    <footer><span>Smart Load Balancer</span><span>Prototype dashboard · v1.0</span></footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

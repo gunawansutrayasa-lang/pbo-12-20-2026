@@ -502,3 +502,12 @@ if ($("#todayDate")) {
 
 renderHistoryFromStorage();
 updateDashboard();
+
+// Registrasi Service Worker untuk dukungan PWA & fallback offline
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch((err) => {
+      console.warn("Gagal mendaftarkan Service Worker:", err);
+    });
+  });
+}

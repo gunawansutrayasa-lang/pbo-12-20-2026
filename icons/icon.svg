@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#111827"/>
+  <!-- Left Wing -->
+  <path d="M120 124L238 214V388L120 310V124Z" fill="#FFFFFF"/>
+  <!-- Right Wing -->
+  <path d="M392 124L274 214V388L392 310V124Z" fill="#FFFFFF" fill-opacity="0.88"/>
+  <!-- Center Yellow Spark -->
+  <path d="M256 88L298 182L256 226L214 182L256 88Z" fill="#FDE047"/>
+</svg>

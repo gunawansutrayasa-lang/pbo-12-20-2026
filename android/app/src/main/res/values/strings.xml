@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SPLC dashboard</string>
+    <string name="title_activity_main">SPLC dashboard</string>
+    <string name="package_name">com.splc.dashboard</string>
+    <string name="custom_url_scheme">com.splc.dashboard</string>
+</resources>

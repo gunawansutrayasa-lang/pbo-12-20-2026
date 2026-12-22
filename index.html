@@ -139,8 +139,8 @@
                 <span id="todayDate">Hari ini</span>
                 <span class="sep">·</span>
                 <span class="connection-inline" id="connectionPill">
-                  <span class="status-dot"></span>
-                  <span id="connectionText">Mode simulasi (Demo)</span>
+                  <span class="status-dot" id="connectionDot"></span>
+                  <span id="connectionText">Menghubungkan 192.168.4.1...</span>
                 </span>
               </p>
             </div>
@@ -195,7 +195,7 @@
                     </span>
                     <div>
                       <small>Tegangan</small>
-                      <strong id="voltageValue">12,1 V</strong>
+                      <strong id="voltageValue">12,0 V</strong>
                     </div>
                   </div>
                   <div class="spec-metric">
@@ -206,7 +206,7 @@
                     </span>
                     <div>
                       <small>Arus</small>
-                      <strong id="currentValue">1,55 A</strong>
+                      <strong id="currentValue">0,50 A</strong>
                     </div>
                   </div>
                 </div>
@@ -248,8 +248,8 @@
 
                 <div class="spec-meta-row">
                   <div>
-                    <strong class="spec-panel-name" id="capacityTitle">1.000 <small>W</small></strong>
-                    <span class="spec-panel-sub">Panel SPLC · Simulasi</span>
+                    <strong class="spec-panel-name" id="capacityTitle">36 <small>W</small></strong>
+                    <span class="spec-panel-sub">ESP32-S3 · 192.168.4.1</span>
                   </div>
                   <span class="status-badge normal" id="conditionBadge">
                     <span class="dot"></span>
@@ -259,21 +259,21 @@
 
                 <div class="spec-mini-grid">
                   <div class="spec-mini-box">
-                    <strong id="priorityPowerValue">15W</strong>
+                    <strong id="priorityPowerValue">3,0W</strong>
                     <span>
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2"></path></svg>
                       Prioritas
                     </span>
                   </div>
                   <div class="spec-mini-box">
-                    <strong id="regularPowerValue">171W</strong>
+                    <strong id="regularPowerValue">3,0W</strong>
                     <span>
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                      Biasa
+                      Sekunder
                     </span>
                   </div>
                   <div class="spec-mini-box">
-                    <strong id="totalLoadMini">186W</strong>
+                    <strong id="totalLoadMini">6,0W</strong>
                     <span>
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M4 15l4-4 4 4 6-7"></path></svg>
                       Total Load
@@ -283,7 +283,7 @@
 
                 <div class="spec-action-row">
                   <button type="button" class="btn-yellow flex-1" id="simulateButton">
-                    Uji Pengurangan Beban
+                    Ganti Mode (Auto / Manual)
                   </button>
                   <button type="button" class="circle-icon-btn soft" data-view-target="settings" title="Pengaturan batas daya" aria-label="Pengaturan batas daya">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -315,10 +315,10 @@
                     </button>
                   </div>
 
-                  <div class="kpi-value" id="currentPower">186 <small>W</small></div>
+                  <div class="kpi-value" id="currentPower">6,0 <small>W</small></div>
                   <div class="kpi-meta">
-                    <span id="capacityLabel">Batas 1.000 W</span>
-                    <span class="trend-pill" id="usedPercent">19% terpakai</span>
+                    <span id="capacityLabel">Batas 36 W</span>
+                    <span class="trend-pill" id="usedPercent">17% terpakai</span>
                   </div>
                 </article>
 
@@ -334,17 +334,17 @@
                       </span>
                       <h2>Aktivitas Beban</h2>
                     </div>
-                    <span class="mini-status-text" id="activeDevices">3 dari 4</span>
+                    <span class="mini-status-text" id="activeDevices">2 dari 2</span>
                   </div>
 
                   <div class="striped-meter-labels">
                     <span>0W</span>
-                    <span id="meterMaxLabel">1.000 W</span>
+                    <span id="meterMaxLabel">36 W</span>
                   </div>
                   <div class="striped-meter-track">
-                    <div class="striped-meter-fill" id="meterFill" style="width: 18.6%">
+                    <div class="striped-meter-fill" id="meterFill" style="width: 16.7%">
                       <span class="meter-pill-marker" id="meterMarker">
-                        <span id="meterMarkerText">186 W</span>
+                        <span id="meterMarkerText">6,0 W</span>
                         <span class="bolt-tiny" aria-hidden="true">⚡</span>
                       </span>
                     </div>
@@ -371,74 +371,40 @@
                       </span>
                       <h2>Konsumsi Perangkat</h2>
                     </div>
-                    <span class="count-pill" id="deviceCount">3 perangkat aktif</span>
+                    <span class="count-pill" id="deviceCount">2 channel aktif</span>
                   </div>
 
                   <div class="device-list" id="deviceList">
-                    <div class="device-card" data-device="lampu" data-search="channel 1 lampu utama prioritas kritis">
-                      <div class="device-symbol lamp" aria-hidden="true">☼</div>
-                      <div class="device-info">
-                        <strong>Lampu utama</strong>
-                        <span>Channel 1 · Prioritas</span>
-                      </div>
-                      <div class="device-stats">
-                        <strong>15 W</strong>
-                        <span>12 Jam</span>
-                      </div>
-                      <span class="device-status-badge active" data-status-for="lampu"><span class="dot"></span>Active</span>
-                      <label class="switch" title="Lampu utama (prioritas)">
-                        <input type="checkbox" checked data-id="lampu" />
-                        <span class="slider"></span>
-                      </label>
-                    </div>
-
-                    <div class="device-card" data-device="kipas" data-search="channel 2 kipas angin biasa">
+                    <div class="device-card" data-device="ch1" data-search="channel 1 ch1 kipas dc 12v">
                       <div class="device-symbol fan" aria-hidden="true">✣</div>
                       <div class="device-info">
-                        <strong>Kipas angin</strong>
-                        <span>Channel 2 · Biasa</span>
+                        <strong>Kipas DC 12V</strong>
+                        <span id="ch1Subtitle">CH1 · Prioritas Utama</span>
                       </div>
                       <div class="device-stats">
-                        <strong>45 W</strong>
-                        <span>6 Jam</span>
+                        <strong id="ch1Watt">12 V</strong>
+                        <span id="ch1ModeHint">Auto</span>
                       </div>
-                      <span class="device-status-badge active" data-status-for="kipas"><span class="dot"></span>Active</span>
-                      <label class="switch" title="Nyalakan/matikan Kipas angin">
-                        <input type="checkbox" checked data-id="kipas" />
+                      <span class="device-status-badge active" data-status-for="ch1"><span class="dot"></span>Active</span>
+                      <label class="switch" title="Toggle CH1: Kipas DC 12V (aktif saat Mode Manual)">
+                        <input type="checkbox" checked data-id="ch1" />
                         <span class="slider"></span>
                       </label>
                     </div>
 
-                    <div class="device-card" data-device="pompa" data-search="channel 3 pompa mini biasa">
-                      <div class="device-symbol pump" aria-hidden="true">◉</div>
-                      <div class="device-info">
-                        <strong>Pompa mini</strong>
-                        <span>Channel 3 · Biasa</span>
-                      </div>
-                      <div class="device-stats">
-                        <strong>126 W</strong>
-                        <span>4 Jam</span>
-                      </div>
-                      <span class="device-status-badge active" data-status-for="pompa"><span class="dot"></span>Active</span>
-                      <label class="switch" title="Nyalakan/matikan Pompa mini">
-                        <input type="checkbox" checked data-id="pompa" />
-                        <span class="slider"></span>
-                      </label>
-                    </div>
-
-                    <div class="device-card" data-device="lampu2" data-search="channel 4 lampu tambahan biasa">
+                    <div class="device-card" data-device="ch2" data-search="channel 2 ch2 lampu led dc 12v">
                       <div class="device-symbol lamp" aria-hidden="true">☼</div>
                       <div class="device-info">
-                        <strong>Lampu tambahan</strong>
-                        <span>Channel 4 · Biasa</span>
+                        <strong>Lampu LED DC 12V</strong>
+                        <span id="ch2Subtitle">CH2 · Sekunder</span>
                       </div>
                       <div class="device-stats">
-                        <strong>20 W</strong>
-                        <span>2 Jam</span>
+                        <strong id="ch2Watt">12 V</strong>
+                        <span id="ch2ModeHint">Auto</span>
                       </div>
-                      <span class="device-status-badge inactive" data-status-for="lampu2"><span class="dot"></span>Inactive</span>
-                      <label class="switch" title="Nyalakan/matikan Lampu tambahan">
-                        <input type="checkbox" data-id="lampu2" />
+                      <span class="device-status-badge active" data-status-for="ch2"><span class="dot"></span>Active</span>
+                      <label class="switch" title="Toggle CH2: Lampu LED DC 12V (aktif saat Mode Manual)">
+                        <input type="checkbox" checked data-id="ch2" />
                         <span class="slider"></span>
                       </label>
                     </div>
@@ -472,9 +438,9 @@
 
                   <div class="history-scale-row">
                     <span>0 W</span>
-                    <span id="chartMid1">500 W</span>
-                    <span id="chartMid2">750 W</span>
-                    <span id="chartMax">1000 W</span>
+                    <span id="chartMid1">18 W</span>
+                    <span id="chartMid2">27 W</span>
+                    <span id="chartMax">36 W</span>
                   </div>
                   <div class="spark-bars" id="loadBarChart" aria-label="Grafik riwayat beban jam 06:00 hingga 24:00"></div>
                   <div class="history-time-row">
@@ -486,11 +452,11 @@
 
                   <div class="chart-summary-grid">
                     <div class="summary-box">
-                      <strong id="summaryActiveWatt">186 W</strong>
+                      <strong id="summaryActiveWatt">6,0 W</strong>
                       <span><i class="legend-dot yellow"></i> Daya aktif</span>
                     </div>
                     <div class="summary-box">
-                      <strong id="summarySpareWatt">814 W</strong>
+                      <strong id="summarySpareWatt">30,0 W</strong>
                       <span><i class="legend-dot lavender"></i> Sisa kapasitas</span>
                     </div>
                   </div>
@@ -504,8 +470,8 @@
                         </svg>
                       </span>
                       <div>
-                        <strong>Smart Load Control</strong>
-                        <small>Auto-cut beban non-prioritas saat overload</small>
+                        <strong id="modeLabelTitle">Mode AUTO</strong>
+                        <small id="modeLabelDesc">Kontrol prioritas otomatis aktif (ESP32-S3)</small>
                       </div>
                     </div>
                     <label class="switch dark" title="Aktifkan mode Smart Load Control">
@@ -542,15 +508,14 @@
                       <path id="donutSegOther" d="M 24 108 A 86 86 0 0 1 196 108" fill="none" stroke="#CBD5E1" stroke-width="18" stroke-linecap="butt"/>
                     </svg>
                     <div class="donut-center-text">
-                      <strong id="donutTotal">186 W</strong>
+                      <strong id="donutTotal">6,0 W</strong>
                       <span>Pemakaian aktif</span>
                     </div>
                   </div>
 
                   <div class="donut-legend">
-                    <span><i class="legend-dot yellow"></i>Biasa <b id="pctRegular">92%</b></span>
-                    <span><i class="legend-dot lavender"></i>Prioritas <b id="pctPriority">8%</b></span>
-                    <span><i class="legend-dot slate"></i>Lainnya <b id="pctOther">0%</b></span>
+                    <span><i class="legend-dot yellow"></i>Sekunder <b id="pctRegular">50%</b></span>
+                    <span><i class="legend-dot lavender"></i>Prioritas <b id="pctPriority">50%</b></span>
                   </div>
                 </article>
               </div>
@@ -570,14 +535,16 @@
                     <span class="title-icon">≡</span>
                     <h2>Prioritas Beban</h2>
                   </div>
-                  <span class="count-pill">4 Channel</span>
+                  <span class="count-pill">2 Channel</span>
                 </div>
-                <p class="card-desc">Perangkat prioritas akan dipertahankan saat daya perlu dikurangi otomatis.</p>
-                <div class="priority-list">
-                  <div class="priority-row"><span class="priority-number">1</span><div><strong>Lampu utama (Channel 1)</strong><small>Dipertahankan · 15 W</small></div><span class="priority-tag safe">Kritis</span></div>
-                  <div class="priority-row"><span class="priority-number">2</span><div><strong>Kipas angin (Channel 2)</strong><small>Dapat dimatikan otomatis · 45 W</small></div><span class="priority-tag normal">Biasa</span></div>
-                  <div class="priority-row"><span class="priority-number">3</span><div><strong>Pompa mini (Channel 3)</strong><small>Dapat dimatikan otomatis · 126 W</small></div><span class="priority-tag normal">Biasa</span></div>
-                  <div class="priority-row"><span class="priority-number">4</span><div><strong>Lampu tambahan (Channel 4)</strong><small>Dapat dimatikan otomatis · 20 W</small></div><span class="priority-tag normal">Biasa</span></div>
+                <p class="card-desc">Pilih urutan prioritas beban pada firmware ESP32-S3. Channel prioritas akan dipertahankan saat overload.</p>
+                <div class="priority-list" id="priorityList">
+                  <div class="priority-row"><span class="priority-number" id="prioNumCh1">1</span><div><strong>Kipas DC 12V (CH1)</strong><small id="prioDescCh1">Dipertahankan · Prioritas utama</small></div><span class="priority-tag safe" id="prioTagCh1">Prioritas</span></div>
+                  <div class="priority-row"><span class="priority-number" id="prioNumCh2">2</span><div><strong>Lampu LED DC 12V (CH2)</strong><small id="prioDescCh2">Dapat diputus otomatis saat overload</small></div><span class="priority-tag normal" id="prioTagCh2">Sekunder</span></div>
+                </div>
+                <div class="capacity-options" role="group" aria-label="Pilih urutan prioritas">
+                  <button type="button" class="capacity-btn prio-btn active" data-prio="1">CH1 &gt; CH2</button>
+                  <button type="button" class="capacity-btn prio-btn" data-prio="2">CH2 &gt; CH1</button>
                 </div>
               </article>
 
@@ -591,8 +558,8 @@
                 <p class="card-desc">Gunakan sakelar pada bagian <strong>Konsumsi Perangkat</strong> di atas atau tombol uji di bawah ini untuk memperagakan pemutusan beban otomatis.</p>
                 <div class="quick-stats-row">
                   <div class="summary-box">
-                    <strong id="channelsActiveStat">3 / 4</strong>
-                    <span>Perangkat menyala</span>
+                    <strong id="channelsActiveStat">2 / 2</strong>
+                    <span>Channel aktif</span>
                   </div>
                   <div class="summary-box">
                     <strong id="channelsShedStat">0</strong>
@@ -600,7 +567,7 @@
                   </div>
                 </div>
                 <button type="button" class="btn-yellow full-width" id="simulateButtonChannels">
-                  Jalankan Uji Pengurangan Beban
+                  Ubah Mode (Auto / Manual)
                 </button>
               </article>
             </div>
@@ -639,13 +606,13 @@
                     <h2>Kapasitas Simulasi</h2>
                   </div>
                 </div>
-                <p class="card-desc">Atur batas daya maksimum untuk simulasi rumah.</p>
-                <div class="capacity-options" role="group" aria-label="Pilih kapasitas simulasi">
-                  <button type="button" class="capacity-btn active" data-capacity="1000">1.000 W</button>
-                  <button type="button" class="capacity-btn" data-capacity="1500">1.500 W</button>
-                  <button type="button" class="capacity-btn" data-capacity="2200">2.200 W</button>
+                <p class="card-desc">Atur batas daya maksimum pada firmware ESP32-S3-CAM.</p>
+                <div class="capacity-options" role="group" aria-label="Pilih kapasitas daya">
+                  <button type="button" class="capacity-btn cap-btn" data-capacity="18">18 W</button>
+                  <button type="button" class="capacity-btn cap-btn" data-capacity="24">24 W</button>
+                  <button type="button" class="capacity-btn cap-btn active" data-capacity="36">36 W</button>
                 </div>
-                <p class="note">Kapasitas ini hanya untuk simulasi, bukan pengukuran listrik PLN.</p>
+                <p class="note">Mengirim perintah <code>/cmd?cap=18|24|36</code> langsung ke ESP32-S3.</p>
               </article>
 
               <article class="bento-card">
@@ -656,10 +623,10 @@
                   </div>
                 </div>
                 <div class="settings-kv">
-                  <div><span>Pengguna aktif</span><strong id="settingsUser">Demo Admin</strong></div>
-                  <div><span>Email</span><strong id="settingsEmail">admin@splc.local</strong></div>
-                  <div><span>Mode data</span><strong>Demo (localStorage)</strong></div>
-                  <div><span>Skema DB</span><strong>database/schema.sql (MySQL)</strong></div>
+                  <div><span>Pengguna aktif</span><strong id="settingsUser">Operator</strong></div>
+                  <div><span>AP Wi-Fi</span><strong>S-PLC-DASHBOARD</strong></div>
+                  <div><span>Endpoint</span><strong>http://192.168.4.1</strong></div>
+                  <div><span>Channel aktif</span><strong>CH1 (Kipas) &amp; CH2 (LED)</strong></div>
                 </div>
                 <button type="button" class="btn-outline-danger full-width" id="settingsLogoutBtn">Keluar dari Akun</button>
               </article>
@@ -667,7 +634,7 @@
           </section>
 
           <div class="disclaimer">
-            <strong>Catatan prototype:</strong> angka daya dan kontrol perangkat pada halaman ini masih berupa simulasi (fallback <code>localStorage</code>). Belum terhubung langsung ke ESP32-S3, INA219, modul MOSFET, atau server MySQL.
+            <strong>Koneksi Perangkat:</strong> Dashboard terhubung ke firmware ESP32-S3-CAM di <code>http://192.168.4.1</code> (Wi-Fi AP <code>S-PLC-DASHBOARD</code>) dengan sinkronisasi status otomatis setiap 1 detik (<code>credentials: 'include'</code>).
           </div>
 
           <footer class="app-footer">

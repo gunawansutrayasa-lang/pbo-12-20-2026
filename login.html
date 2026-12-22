@@ -89,16 +89,16 @@
 
         <div class="auth-highlights">
           <div class="auth-stat">
-            <strong>4 Channel</strong>
-            <span>Kontrol & prioritas beban</span>
+            <strong>2 Channel</strong>
+            <span>CH1 Kipas &amp; CH2 LED DC 12V</span>
           </div>
           <div class="auth-stat">
-            <strong>Auto-Shed</strong>
-            <span>Proteksi overload otomatis</span>
+            <strong>Auto / Manual</strong>
+            <span>Prioritas CH1 &gt; CH2 atau CH2 &gt; CH1</span>
           </div>
           <div class="auth-stat">
-            <strong>Demo Ready</strong>
-            <span>LocalStorage & skema MySQL</span>
+            <strong>ESP32-S3</strong>
+            <span>AP: S-PLC-DASHBOARD</span>
           </div>
         </div>
       </section>
@@ -124,8 +124,8 @@
         <!-- Form Login -->
         <form id="loginForm" class="auth-form" novalidate>
           <div class="form-field">
-            <label for="loginEmail">Email atau Username</label>
-            <input type="text" id="loginEmail" name="email" placeholder="admin@splc.local" autocomplete="username" required />
+            <label for="loginEmail">Username</label>
+            <input type="text" id="loginEmail" name="user" placeholder="Masukkan username ESP32-S3" autocomplete="username" required />
           </div>
           <div class="form-field">
             <label for="loginPassword">Kata Sandi</label>
@@ -135,10 +135,6 @@
             </div>
           </div>
           <button type="submit" class="btn-yellow full-width">Masuk ke Dashboard</button>
-
-          <button type="button" class="btn-ghost full-width" id="fillDemoBtn">
-            Gunakan Akun Demo (admin@splc.local)
-          </button>
         </form>
 
         <!-- Form Register -->
@@ -167,7 +163,7 @@
 
         <div class="auth-footer-note">
           <span class="badge-dot green"></span>
-          <span>Mode Demo aktif (<code>localStorage</code>) · Siap disambungkan ke MySQL melalui <code>auth-service.js</code>.</span>
+          <span>Terhubung ke <code>http://192.168.4.1/do_login</code> (Wi-Fi AP <code>S-PLC-DASHBOARD</code>) menggunakan cookie <code>splc_user</code>.</span>
         </div>
       </section>
     </main>
@@ -176,9 +172,7 @@
   <script src="auth-service.js"></script>
   <script>
     (function () {
-      SPLCService.ensureDemoUser();
-
-      // Jika sudah login, langsung arahkan ke dashboard
+      // Jika sudah memiliki sesi login aktif, langsung arahkan ke dashboard
       if (SPLCService.getSession()) {
         window.location.replace("index.html");
         return;
@@ -191,7 +185,6 @@
       const authTitle = document.getElementById("authTitle");
       const authSubtitle = document.getElementById("authSubtitle");
       const authAlert = document.getElementById("authAlert");
-      const fillDemoBtn = document.getElementById("fillDemoBtn");
 
       function showAlert(message, type = "error") {
         authAlert.textContent = message;
@@ -233,18 +226,12 @@
         });
       });
 
-      fillDemoBtn.addEventListener("click", () => {
-        document.getElementById("loginEmail").value = SPLCService.DEFAULT_DEMO_USER.email;
-        document.getElementById("loginPassword").value = SPLCService.DEFAULT_DEMO_USER.password;
-        showAlert("Akun demo diisi. Klik 'Masuk ke Dashboard'.", "info");
-      });
-
       loginForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         clearAlert();
-        const email = document.getElementById("loginEmail").value;
+        const username = document.getElementById("loginEmail").value;
         const password = document.getElementById("loginPassword").value;
-        const result = await SPLCService.loginUser({ email, password });
+        const result = await SPLCService.loginUser({ username, password });
         if (!result.ok) {
           showAlert(result.message || "Gagal masuk.", "error");
           return;

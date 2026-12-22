@@ -1,40 +1,28 @@
 /**
  * SPLC (Smart Priority Load Control)
- * Service Layer: Autentikasi & Penyimpanan State (Demo Fallback via localStorage)
+ * Service Layer: Koneksi Firmware ESP32-S3-CAM & Penyimpanan Log Lokal
  *
- * Saat backend + MySQL sudah aktif, ubah API_CONFIG.USE_DEMO_MODE menjadi false
- * dan sesuaikan API_CONFIG.BASE_URL dengan endpoint server Anda.
+ * Access Point ESP32-S3: S-PLC-DASHBOARD
+ * Base URL Firmware    : http://192.168.4.1
+ * Autentikasi          : Cookie HttpOnly (splc_user) -> wajib credentials: 'include'
  */
 
 const SPLCService = (() => {
   const API_CONFIG = {
-    USE_DEMO_MODE: true,
-    BASE_URL: "/api",
+    BASE_URL: "http://192.168.4.1",
+    REQUEST_TIMEOUT_MS: 2500,
     ENDPOINTS: {
-      login: "/auth/login",
-      register: "/auth/register",
-      logout: "/auth/logout",
-      channels: "/channels",
-      powerLogs: "/power-logs"
+      login: "/do_login",
+      logout: "/logout",
+      status: "/status",
+      cmd: "/cmd"
     }
   };
 
   const STORAGE_KEYS = {
-    USERS: "splc_users_v1",
     SESSION: "splc_session_v1",
     STATE: "splc_state_v1",
     LOGS: "splc_power_logs_v1"
-  };
-
-  const DEFAULT_DEMO_USER = {
-    id: 1,
-    username: "Demo Admin",
-    email: "admin@splc.local",
-    // Password demo disimpan dalam bentuk sederhana hanya untuk mode preview lokal.
-    // Pada mode produksi wajib menggunakan hashing bcrypt/argon2 di server.
-    password: "demo1234",
-    role: "admin",
-    created_at: new Date().toISOString()
   };
 
   function readJSON(key, fallback) {
@@ -47,24 +35,18 @@ const SPLCService = (() => {
   }
 
   function writeJSON(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
-  }
-
-  function ensureDemoUser() {
-    const users = readJSON(STORAGE_KEYS.USERS, []);
-    if (!users.length) {
-      writeJSON(STORAGE_KEYS.USERS, [DEFAULT_DEMO_USER]);
-      return [DEFAULT_DEMO_USER];
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Abaikan jika penyimpanan browser penuh / tidak tersedia
     }
-    return users;
   }
 
   function sanitizeUser(user) {
     return {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      role: user.role || "operator"
+      username: String(user?.username || "Operator"),
+      email: String(user?.email || ""),
+      role: String(user?.role || "operator")
     };
   }
 
@@ -72,6 +54,21 @@ const SPLCService = (() => {
     const session = readJSON(STORAGE_KEYS.SESSION, null);
     if (!session || !session.user) return null;
     return session;
+  }
+
+  function clearSession() {
+    try {
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+    } catch {
+      // Abaikan
+    }
+  }
+
+  function handleUnauthorized(redirectTo = "login.html") {
+    clearSession();
+    if (redirectTo && !window.location.pathname.endsWith(redirectTo)) {
+      window.location.replace(redirectTo);
+    }
   }
 
   function requireAuth(redirectTo = "login.html") {
@@ -83,106 +80,186 @@ const SPLCService = (() => {
     return session;
   }
 
-  async function loginUser({ email, password }) {
-    const cleanEmail = String(email || "").trim().toLowerCase();
+  async function fetchWithTimeout(url, options = {}) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.REQUEST_TIMEOUT_MS);
+    try {
+      return await fetch(url, {
+        ...options,
+        credentials: "include",
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  /**
+   * POST http://192.168.4.1/do_login
+   * Content-Type: application/x-www-form-urlencoded
+   * Body: user=<username>&pass=<password>&time=<waktu_lokal>
+   */
+  async function loginUser({ email, username, password }) {
+    const cleanUser = String(username || email || "").trim();
     const cleanPassword = String(password || "");
 
-    if (!cleanEmail || !cleanPassword) {
-      return { ok: false, message: "Email dan kata sandi wajib diisi." };
+    if (!cleanUser || !cleanPassword) {
+      return { ok: false, message: "Username dan kata sandi wajib diisi." };
     }
 
-    if (!API_CONFIG.USE_DEMO_MODE) {
-      const res = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.login}`, {
+    const localTime = new Date().toLocaleString("id-ID", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+
+    const formBody = new URLSearchParams({
+      user: cleanUser,
+      pass: cleanPassword,
+      time: localTime
+    });
+
+    try {
+      const res = await fetchWithTimeout(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.login}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: cleanEmail, password: cleanPassword })
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: formBody.toString()
       });
-      const data = await res.json();
-      if (res.ok && data.user) {
-        writeJSON(STORAGE_KEYS.SESSION, {
-          user: sanitizeUser(data.user),
-          token: data.token || null,
-          mode: "api",
-          loginAt: new Date().toISOString()
-        });
+
+      let data = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = {};
       }
-      return data;
+
+      if (res.status === 401 || !res.ok || !data.ok) {
+        return {
+          ok: false,
+          status: res.status,
+          message: data.msg || "Username atau kata sandi salah."
+        };
+      }
+
+      const session = {
+        user: sanitizeUser({ username: cleanUser, email: cleanUser, role: "operator" }),
+        mode: "esp32",
+        loginAt: new Date().toISOString()
+      };
+      writeJSON(STORAGE_KEYS.SESSION, session);
+      return { ok: true, user: session.user, mode: "esp32" };
+    } catch (err) {
+      const isTimeout = err && err.name === "AbortError";
+      return {
+        ok: false,
+        offline: true,
+        message: isTimeout
+          ? "Koneksi ke ESP32-S3 timeout. Pastikan terhubung ke Wi-Fi S-PLC-DASHBOARD."
+          : "Tidak dapat terhubung ke http://192.168.4.1. Pastikan perangkat terhubung ke Wi-Fi S-PLC-DASHBOARD."
+      };
     }
-
-    const users = ensureDemoUser();
-    const found = users.find(
-      (u) =>
-        (u.email.toLowerCase() === cleanEmail || u.username.toLowerCase() === cleanEmail) &&
-        u.password === cleanPassword
-    );
-
-    if (!found) {
-      return { ok: false, message: "Email/username atau kata sandi tidak cocok." };
-    }
-
-    const session = {
-      user: sanitizeUser(found),
-      mode: "demo",
-      loginAt: new Date().toISOString()
-    };
-    writeJSON(STORAGE_KEYS.SESSION, session);
-    return { ok: true, user: session.user, mode: "demo" };
   }
 
-  async function registerUser({ username, email, password, role = "operator" }) {
-    const cleanName = String(username || "").trim();
-    const cleanEmail = String(email || "").trim().toLowerCase();
-    const cleanPassword = String(password || "");
+  /**
+   * Firmware ESP32-S3 hanya menyediakan endpoint /do_login dan /logout.
+   */
+  async function registerUser() {
+    return {
+      ok: false,
+      message: "Pendaftaran akun baru dikelola langsung pada firmware ESP32-S3."
+    };
+  }
 
-    if (cleanName.length < 2) {
-      return { ok: false, message: "Nama pengguna minimal 2 karakter." };
-    }
-    if (!cleanEmail.includes("@")) {
-      return { ok: false, message: "Format email tidak valid." };
-    }
-    if (cleanPassword.length < 6) {
-      return { ok: false, message: "Kata sandi minimal 6 karakter." };
-    }
-
-    if (!API_CONFIG.USE_DEMO_MODE) {
-      const res = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.register}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: cleanName, email: cleanEmail, password: cleanPassword, role })
+  /**
+   * GET http://192.168.4.1/logout
+   */
+  async function logout(redirectTo = "login.html") {
+    try {
+      await fetchWithTimeout(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.logout}`, {
+        method: "GET"
       });
-      return res.json();
+    } catch {
+      // Tetap lanjutkan logout lokal jika ESP32 sedang tidak terjangkau
+    } finally {
+      clearSession();
+      if (redirectTo) {
+        window.location.href = redirectTo;
+      }
     }
-
-    const users = ensureDemoUser();
-    const exists = users.some((u) => u.email.toLowerCase() === cleanEmail);
-    if (exists) {
-      return { ok: false, message: "Email sudah terdaftar. Silakan masuk." };
-    }
-
-    const newUser = {
-      id: Date.now(),
-      username: cleanName,
-      email: cleanEmail,
-      password: cleanPassword,
-      role,
-      created_at: new Date().toISOString()
-    };
-    users.push(newUser);
-    writeJSON(STORAGE_KEYS.USERS, users);
-
-    const session = {
-      user: sanitizeUser(newUser),
-      mode: "demo",
-      loginAt: new Date().toISOString()
-    };
-    writeJSON(STORAGE_KEYS.SESSION, session);
-    return { ok: true, user: session.user, mode: "demo" };
   }
 
-  function logout(redirectTo = "login.html") {
-    localStorage.removeItem(STORAGE_KEYS.SESSION);
-    if (redirectTo) {
-      window.location.href = redirectTo;
+  /**
+   * GET http://192.168.4.1/status
+   */
+  async function fetchStatus() {
+    try {
+      const res = await fetchWithTimeout(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.status}`, {
+        method: "GET",
+        cache: "no-store"
+      });
+
+      if (res.status === 401) {
+        handleUnauthorized("login.html");
+        return { ok: false, unauthorized: true, status: 401, error: "Sesi berakhir (401)." };
+      }
+
+      if (!res.ok) {
+        return { ok: false, status: res.status, error: `HTTP ${res.status}` };
+      }
+
+      const data = await res.json();
+      return { ok: true, data, status: res.status };
+    } catch (err) {
+      return {
+        ok: false,
+        offline: true,
+        error: err && err.name === "AbortError" ? "Timeout menghubungi ESP32-S3" : "ESP32-S3 tidak terjangkau"
+      };
+    }
+  }
+
+  /**
+   * GET http://192.168.4.1/cmd?<param>
+   * Contoh param: "mode=auto", "mode=manual", "cap=18", "cap=24", "cap=36",
+   *               "prio=1", "prio=2", "ch1=toggle", "ch2=toggle"
+   */
+  async function sendCommand(param) {
+    const query = String(param || "").replace(/^\?/, "");
+    if (!query) {
+      return { ok: false, error: "Parameter perintah kosong." };
+    }
+
+    try {
+      const res = await fetchWithTimeout(
+        `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.cmd}?${query}`,
+        {
+          method: "GET",
+          cache: "no-store"
+        }
+      );
+
+      if (res.status === 401) {
+        handleUnauthorized("login.html");
+        return { ok: false, unauthorized: true, status: 401, error: "Sesi berakhir (401)." };
+      }
+
+      if (!res.ok) {
+        return { ok: false, status: res.status, error: `Perintah gagal (HTTP ${res.status})` };
+      }
+
+      const data = await res.json();
+      return { ok: true, data, status: res.status };
+    } catch (err) {
+      return {
+        ok: false,
+        offline: true,
+        error: err && err.name === "AbortError" ? "Timeout mengirim perintah" : "Koneksi ke ESP32-S3 terputus"
+      };
     }
   }
 
@@ -192,7 +269,9 @@ const SPLCService = (() => {
     return {
       ...defaultState,
       ...saved,
-      devices: Array.isArray(saved.devices) && saved.devices.length ? saved.devices : defaultState.devices
+      devices: Array.isArray(saved.devices) && saved.devices.length === 2
+        ? saved.devices
+        : defaultState.devices
     };
   }
 
@@ -225,13 +304,15 @@ const SPLCService = (() => {
 
   return {
     API_CONFIG,
-    DEFAULT_DEMO_USER,
-    ensureDemoUser,
     getSession,
+    clearSession,
+    handleUnauthorized,
     requireAuth,
     loginUser,
     registerUser,
     logout,
+    fetchStatus,
+    sendCommand,
     loadAppState,
     saveAppState,
     getPowerLogs,

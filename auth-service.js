@@ -10,7 +10,7 @@
 const SPLCService = (() => {
   const API_CONFIG = {
     BASE_URL: "http://192.168.4.1",
-    REQUEST_TIMEOUT_MS: 2500,
+    REQUEST_TIMEOUT_MS: 5000,
     ENDPOINTS: {
       login: "/do_login",
       logout: "/logout",

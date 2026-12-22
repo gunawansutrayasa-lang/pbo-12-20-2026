@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(bridge.getWebView(), true);
+        cookieManager.flush();
         EdgeToEdge.enable(this);
     }
 }

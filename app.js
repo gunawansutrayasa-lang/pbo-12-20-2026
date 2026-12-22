@@ -1,7 +1,9 @@
 /**
- * SPLC (Smart Priority Load Control) — Dashboard Logic v2.0
- * Mempertahankan seluruh logika simulasi daya, pemantauan kapasitas
- * (Normal / Waspada / Periksa), dan pemutusan beban prioritas otomatis.
+ * SPLC (Smart Priority Load Control) — Dashboard Controller (DOM & UI)
+ *
+ * Seluruh logika bisnis (perhitungan daya, enkapsulasi state, dan load shedding)
+ * berada di models.js (SistemSPLC, SumberListrik, BebanPrioritas, BebanBiasa).
+ * File ini bertugas sebagai controller yang menghubungkan model PBO ke DOM UI.
  */
 
 const DEFAULT_DEVICES = [
@@ -39,29 +41,27 @@ if (activeSession && activeSession.user) {
   if ($("#settingsEmail")) $("#settingsEmail").textContent = activeSession.user.email || "-";
 }
 
-// 2. Muat state simulasi dari localStorage (fallback demo)
-const initialState = SPLCService.loadAppState({
+// 2. Muat state dari localStorage lalu rehidrasi ke instance class PBO (SistemSPLC)
+const savedState = SPLCService.loadAppState({
   capacity: 1000,
   shedCount: 0,
   smartMode: true,
-  devices: DEFAULT_DEVICES.map((d) => ({ ...d }))
+  devices: DEFAULT_DEVICES
 });
 
-let devices = initialState.devices;
-let capacity = Number(initialState.capacity) || 1000;
-let shedCount = Number(initialState.shedCount) || 0;
-let smartMode = initialState.smartMode !== false;
+const splc = new SistemSPLC({
+  capacity: Number(savedState.capacity) || 1000,
+  voltage: 12.1,
+  shedCount: Number(savedState.shedCount) || 0,
+  smartMode: savedState.smartMode !== false,
+  devices: savedState.devices.map((item) => PerangkatElektronik.fromJSON(item))
+});
+
 let toastTimer;
 
-const totalPower = () => devices.reduce((sum, device) => sum + (device.on ? device.watts : 0), 0);
-
 function persistState() {
-  SPLCService.saveAppState({
-    capacity,
-    shedCount,
-    smartMode,
-    devices
-  });
+  // Serialisasi rapi melalui method toJSON() pada model
+  SPLCService.saveAppState(splc.toJSON());
 }
 
 function showToast(message) {
@@ -78,6 +78,7 @@ function renderBarChart(power) {
   const container = $("#loadBarChart");
   if (!container) return;
 
+  const capacity = splc.capacity;
   const loadRatio = Math.max(0.12, Math.min(power / Math.max(capacity, 1), 1));
   container.innerHTML = "";
 
@@ -107,23 +108,9 @@ function renderBarChart(power) {
 }
 
 // 4. Render semi-doughnut SVG (Energy Distribution)
-function renderSemiDonut(power) {
+function renderSemiDonut() {
   const arcLength = Math.PI * 86; // r = 86 (~270.18)
-
-  const priorityWatt = devices
-    .filter((d) => d.on && d.critical)
-    .reduce((sum, d) => sum + d.watts, 0);
-  const regularMainWatt = devices
-    .filter((d) => d.on && !d.critical && d.id !== "lampu2")
-    .reduce((sum, d) => sum + d.watts, 0);
-  const otherWatt = devices
-    .filter((d) => d.on && !d.critical && d.id === "lampu2")
-    .reduce((sum, d) => sum + d.watts, 0);
-
-  const safeTotal = Math.max(power, 1);
-  const regularFrac = power ? regularMainWatt / safeTotal : 0;
-  const priorityFrac = power ? priorityWatt / safeTotal : 0;
-  const otherFrac = power ? otherWatt / safeTotal : 0;
+  const { total, regularFrac, priorityFrac, otherFrac } = splc.getDistribusiEnergi();
 
   const segRegular = $("#donutSegRegular");
   const segPriority = $("#donutSegPriority");
@@ -146,21 +133,24 @@ function renderSemiDonut(power) {
     segOther.setAttribute("stroke-dashoffset", String(-(lenRegular + lenPriority)));
   }
 
-  if ($("#donutTotal")) $("#donutTotal").textContent = `${formatNumber(power)} W`;
-  if ($("#pctRegular")) $("#pctRegular").textContent = `${power ? Math.round(regularFrac * 100) : 0}%`;
-  if ($("#pctPriority")) $("#pctPriority").textContent = `${power ? Math.round(priorityFrac * 100) : 0}%`;
-  if ($("#pctOther")) $("#pctOther").textContent = `${power ? Math.round(otherFrac * 100) : 0}%`;
+  if ($("#donutTotal")) $("#donutTotal").textContent = `${formatNumber(total)} W`;
+  if ($("#pctRegular")) $("#pctRegular").textContent = `${total ? Math.round(regularFrac * 100) : 0}%`;
+  if ($("#pctPriority")) $("#pctPriority").textContent = `${total ? Math.round(priorityFrac * 100) : 0}%`;
+  if ($("#pctOther")) $("#pctOther").textContent = `${total ? Math.round(otherFrac * 100) : 0}%`;
 }
 
-// 5. Update seluruh indikator dashboard
+// 5. Update seluruh indikator dashboard berdasarkan state model SistemSPLC
 function updateDashboard() {
-  const power = totalPower();
-  const rawPercent = (power / capacity) * 100;
+  const power = splc.getTotalPower();
+  const capacity = splc.capacity;
+  const rawPercent = splc.getUsagePercent();
   const percent = Math.min(rawPercent, 100);
-  const active = devices.filter((device) => device.on).length;
-  const priorityPower = devices.filter((d) => d.on && d.critical).reduce((s, d) => s + d.watts, 0);
-  const regularPower = power - priorityPower;
-  const sparePower = Math.max(capacity - power, 0);
+  const active = splc.getActiveCount();
+  const totalDevices = splc.devices.length;
+  const priorityPower = splc.getPriorityPower();
+  const regularPower = splc.getRegularPower();
+  const sparePower = splc.getSparePower();
+  const status = splc.getStatusSistem();
 
   // KPI & Capacity
   if ($("#currentPower")) $("#currentPower").innerHTML = `${formatNumber(power)} <small>W</small>`;
@@ -169,11 +159,11 @@ function updateDashboard() {
   if ($("#meterMaxLabel")) $("#meterMaxLabel").textContent = `${formatNumber(capacity)} W`;
   if ($("#meterMarkerText")) $("#meterMarkerText").textContent = `${formatNumber(power)} W`;
   if ($("#usedPercent")) $("#usedPercent").textContent = `${Math.round(rawPercent)}% terpakai`;
-  if ($("#activeDevices")) $("#activeDevices").textContent = `${active} dari ${devices.length}`;
+  if ($("#activeDevices")) $("#activeDevices").textContent = `${active} dari ${totalDevices}`;
   if ($("#deviceCount")) $("#deviceCount").textContent = `${active} perangkat aktif`;
-  if ($("#shedDevices")) $("#shedDevices").textContent = shedCount;
-  if ($("#channelsActiveStat")) $("#channelsActiveStat").textContent = `${active} / ${devices.length}`;
-  if ($("#channelsShedStat")) $("#channelsShedStat").textContent = shedCount;
+  if ($("#shedDevices")) $("#shedDevices").textContent = splc.shedCount;
+  if ($("#channelsActiveStat")) $("#channelsActiveStat").textContent = `${active} / ${totalDevices}`;
+  if ($("#channelsShedStat")) $("#channelsShedStat").textContent = splc.shedCount;
 
   // Mini boxes di kartu kiri & kanan
   if ($("#priorityPowerValue")) $("#priorityPowerValue").textContent = `${formatNumber(priorityPower)}W`;
@@ -186,12 +176,12 @@ function updateDashboard() {
   const meterFill = $("#meterFill");
   if (meterFill) {
     meterFill.style.width = `${Math.max(percent, 12)}%`;
-    meterFill.classList.toggle("danger", power > capacity);
+    meterFill.classList.toggle("danger", status.level === "danger");
   }
 
-  // Nilai tegangan & arus contoh untuk prototype UI
-  if ($("#voltageValue")) $("#voltageValue").textContent = "12,1 V";
-  if ($("#currentValue")) $("#currentValue").textContent = `${(power / 12.1).toFixed(2).replace(".", ",")} A`;
+  // Nilai tegangan & arus dari model SumberListrik
+  if ($("#voltageValue")) $("#voltageValue").textContent = `${splc.voltage.toFixed(1).replace(".", ",")} V`;
+  if ($("#currentValue")) $("#currentValue").textContent = `${splc.getCurrentAmp().toFixed(2).replace(".", ",")} A`;
 
   // Status Normal / Waspada / Periksa
   const banner = $("#statusBanner");
@@ -199,49 +189,27 @@ function updateDashboard() {
   const conditionBadge = $("#conditionBadge");
   const conditionValue = $("#conditionValue");
 
-  if (power > capacity) {
-    banner?.classList.remove("warning");
-    banner?.classList.add("danger");
-    if (statusSymbol) statusSymbol.textContent = "!";
-    if ($("#statusTitle")) $("#statusTitle").textContent = "Batas daya terlampaui";
-    if ($("#statusDescription")) $("#statusDescription").textContent = "Kurangi beban atau jalankan uji pengurangan beban.";
-    if (conditionValue) conditionValue.textContent = "Periksa";
-    if (conditionBadge) conditionBadge.className = "status-badge danger";
-  } else if (rawPercent >= 80) {
-    banner?.classList.remove("danger");
-    banner?.classList.add("warning");
-    if (statusSymbol) statusSymbol.textContent = "!";
-    if ($("#statusTitle")) $("#statusTitle").textContent = "Pemakaian cukup tinggi";
-    if ($("#statusDescription")) $("#statusDescription").textContent = "Daya mendekati batas simulasi yang dipilih.";
-    if (conditionValue) conditionValue.textContent = "Waspada";
-    if (conditionBadge) conditionBadge.className = "status-badge warning";
-  } else {
-    banner?.classList.remove("warning", "danger");
-    if (statusSymbol) statusSymbol.textContent = "✓";
-    if ($("#statusTitle")) $("#statusTitle").textContent = "Semua terkendali";
-    if ($("#statusDescription")) $("#statusDescription").textContent = "Pemakaian daya masih dalam batas aman.";
-    if (conditionValue) conditionValue.textContent = "Normal";
-    if (conditionBadge) conditionBadge.className = "status-badge normal";
-  }
+  banner?.classList.remove("warning", "danger");
+  if (status.level === "danger") banner?.classList.add("danger");
+  if (status.level === "warning") banner?.classList.add("warning");
 
-  // Sinkronisasi toggle perangkat & badge status (Active / Inactive / Cut Off)
+  if (statusSymbol) statusSymbol.textContent = status.symbol;
+  if ($("#statusTitle")) $("#statusTitle").textContent = status.title;
+  if ($("#statusDescription")) $("#statusDescription").textContent = status.description;
+  if (conditionValue) conditionValue.textContent = status.condition;
+  if (conditionBadge) conditionBadge.className = `status-badge ${status.level}`;
+
+  // Sinkronisasi toggle perangkat & badge status secara polimorfik via getLabelStatus()
   $$(".device-card input").forEach((input) => {
-    const device = devices.find((item) => item.id === input.dataset.id);
+    const device = splc.getDeviceById(input.dataset.id);
     if (!device) return;
     input.checked = device.on;
 
     const badge = document.querySelector(`[data-status-for="${device.id}"]`);
     if (badge) {
-      if (device.on) {
-        badge.className = "device-status-badge active";
-        badge.innerHTML = `<span class="dot"></span>Active`;
-      } else if (device.cutOff) {
-        badge.className = "device-status-badge cutoff";
-        badge.innerHTML = `<span class="dot"></span>Cut Off`;
-      } else {
-        badge.className = "device-status-badge inactive";
-        badge.innerHTML = `<span class="dot"></span>Inactive`;
-      }
+      const statusInfo = device.getLabelStatus();
+      badge.className = `device-status-badge ${statusInfo.code}`;
+      badge.innerHTML = `<span class="dot"></span>${statusInfo.label}`;
     }
   });
 
@@ -251,11 +219,11 @@ function updateDashboard() {
   });
 
   if ($("#smartModeToggle")) {
-    $("#smartModeToggle").checked = smartMode;
+    $("#smartModeToggle").checked = splc.smartMode;
   }
 
   renderBarChart(power);
-  renderSemiDonut(power);
+  renderSemiDonut();
   persistState();
 }
 
@@ -305,45 +273,23 @@ function addHistory(title, detail, type = "green") {
   }
 }
 
-// 7. Uji Pengurangan Beban Otomatis (dipakai tombol Overview & Channels)
+// 7. Uji Pengurangan Beban Otomatis (delegasi ke SistemSPLC.jalankanPenguranganBeban())
 function runLoadShedSimulation() {
-  if (!smartMode) {
-    showToast("Aktifkan Smart Load Control terlebih dahulu untuk auto-cut.");
+  const hasil = splc.jalankanPenguranganBeban();
+
+  if (hasil.dibatalkan) {
+    showToast(hasil.pesan);
     addHistory("Simulasi dibatalkan", "Mode Smart Load Control sedang nonaktif", "orange");
     return;
   }
 
-  devices.forEach((device) => {
-    if (!device.critical) {
-      device.on = true;
-      device.cutOff = false;
-    }
-  });
-
-  // Beban puncak tambahan virtual untuk memperagakan mekanisme prioritas
-  let simulatedPower = totalPower() + Math.round(capacity * 0.95);
-  const shedCandidates = devices
-    .filter((device) => device.on && !device.critical)
-    .sort((a, b) => b.watts - a.watts);
-
-  let cut = 0;
-  while (simulatedPower > capacity && shedCandidates.length) {
-    const device = shedCandidates.shift();
-    device.on = false;
-    device.cutOff = true;
-    simulatedPower -= device.watts;
-    cut++;
-    shedCount++;
+  hasil.diputus.forEach(({ device }) => {
     addHistory(`${device.name} diputus otomatis`, "Beban non-prioritas dikurangi dalam simulasi", "orange");
-  }
+  });
 
   updateDashboard();
   addHistory("Uji beban puncak selesai", "Beban tambahan virtual digunakan untuk demonstrasi", "orange");
-  if (cut) {
-    showToast(`${cut} perangkat non-prioritas diputus otomatis.`);
-  } else {
-    showToast("Tidak ada perangkat yang dapat diputus. Periksa kapasitas.");
-  }
+  showToast(hasil.pesan);
 }
 
 // 8. Navigasi smooth scroll (Overview / Channels / History / Settings)
@@ -400,25 +346,30 @@ if ("IntersectionObserver" in window) {
 // Bind tombol kapasitas simulasi
 $$(".capacity-btn").forEach((button) => {
   button.addEventListener("click", () => {
-    capacity = Number(button.dataset.capacity);
+    splc.capacity = Number(button.dataset.capacity);
     updateDashboard();
-    addHistory("Kapasitas simulasi diubah", `Batas daya sekarang ${formatNumber(capacity)} W`);
-    showToast(`Batas simulasi diatur ke ${formatNumber(capacity)} W`);
+    addHistory("Kapasitas simulasi diubah", `Batas daya sekarang ${formatNumber(splc.capacity)} W`);
+    showToast(`Batas simulasi diatur ke ${formatNumber(splc.capacity)} W`);
   });
 });
 
-// Bind switch perangkat
+// Bind switch perangkat (menggunakan method terenkapsulasi nyalakan()/matikan())
 $$(".device-card input").forEach((input) => {
   input.addEventListener("change", () => {
-    const device = devices.find((item) => item.id === input.dataset.id);
+    const device = splc.getDeviceById(input.dataset.id);
     if (!device) return;
-    if (device.critical && !input.checked) {
-      input.checked = true;
-      showToast("Perangkat prioritas tidak dapat dimatikan dari simulasi otomatis.");
-      return;
+
+    if (!input.checked) {
+      const berhasil = device.matikan();
+      if (!berhasil) {
+        input.checked = true;
+        showToast("Perangkat prioritas tidak dapat dimatikan dari simulasi otomatis.");
+        return;
+      }
+    } else {
+      device.nyalakan();
     }
-    device.on = input.checked;
-    device.cutOff = false;
+
     updateDashboard();
     addHistory(`${device.name} ${device.on ? "dinyalakan" : "dimatikan"}`, "Perubahan dilakukan melalui dashboard");
     showToast(`${device.name} ${device.on ? "dinyalakan" : "dimatikan"}`);
@@ -427,14 +378,14 @@ $$(".device-card input").forEach((input) => {
 
 // Bind Smart Load Control toggle
 $("#smartModeToggle")?.addEventListener("change", (e) => {
-  smartMode = e.target.checked;
+  splc.smartMode = e.target.checked;
   updateDashboard();
   addHistory(
-    `Smart Load Control ${smartMode ? "diaktifkan" : "dinonaktifkan"}`,
-    smartMode ? "Proteksi beban non-prioritas siap" : "Auto-cut otomatis sementara dimatikan",
-    smartMode ? "green" : "orange"
+    `Smart Load Control ${splc.smartMode ? "diaktifkan" : "dinonaktifkan"}`,
+    splc.smartMode ? "Proteksi beban non-prioritas siap" : "Auto-cut otomatis sementara dimatikan",
+    splc.smartMode ? "green" : "orange"
   );
-  showToast(`Smart Load Control ${smartMode ? "aktif" : "nonaktif"}`);
+  showToast(`Smart Load Control ${splc.smartMode ? "aktif" : "nonaktif"}`);
 });
 
 // Bind tombol uji pengurangan beban
@@ -464,10 +415,7 @@ $("#searchInput")?.addEventListener("input", (e) => {
 
 // Bind reset simulasi
 $("#resetDemoBtn")?.addEventListener("click", () => {
-  devices = DEFAULT_DEVICES.map((d) => ({ ...d }));
-  capacity = 1000;
-  shedCount = 0;
-  smartMode = true;
+  splc.reset(DEFAULT_DEVICES);
   updateDashboard();
   addHistory("Simulasi direset", "Semua perangkat kembali ke kondisi awal");
   showToast("Simulasi dikembalikan ke pengaturan awal.");

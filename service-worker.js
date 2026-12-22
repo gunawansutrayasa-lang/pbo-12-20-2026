@@ -12,6 +12,7 @@ const PRECACHE_ASSETS = [
   "./index.html",
   "./login.html",
   "./style.css",
+  "./models.js",
   "./app.js",
   "./auth-service.js",
   "./manifest.json",

@@ -13,7 +13,6 @@ const SPLCService = (() => {
     REQUEST_TIMEOUT_MS: 5000,
     ENDPOINTS: {
       login: "/do_login",
-      register: "/register",
       logout: "/logout",
       status: "/status",
       cmd: "/cmd"
@@ -167,67 +166,13 @@ const SPLCService = (() => {
   }
 
   /**
-   * POST http://192.168.4.1/register
-   * Content-Type: application/x-www-form-urlencoded
-   * Body: user=<username>&pass=<password>
+   * Firmware ESP32-S3 hanya menyediakan endpoint /do_login dan /logout.
    */
-  async function registerUser({ username, email, password } = {}) {
-    const cleanUser = String(username || email || "").trim();
-    const cleanPassword = String(password || "");
-
-    if (!cleanUser || !cleanPassword) {
-      return { ok: false, message: "Username dan kata sandi wajib diisi." };
-    }
-    if (/[\s,]/.test(cleanUser)) {
-      return { ok: false, message: "Username tidak boleh mengandung spasi atau koma." };
-    }
-    if (cleanPassword.length < 4) {
-      return { ok: false, message: "Kata sandi minimal 4 karakter." };
-    }
-
-    const formBody = new URLSearchParams({
-      user: cleanUser,
-      pass: cleanPassword
-    });
-
-    try {
-      const res = await fetchWithTimeout(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.register}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded"
-        },
-        body: formBody.toString()
-      });
-
-      let data = {};
-      try {
-        data = await res.json();
-      } catch {
-        data = {};
-      }
-
-      if (res.ok && data.ok) {
-        return {
-          ok: true,
-          message: data.msg || "Akun berhasil dibuat. Silakan masuk."
-        };
-      }
-
-      return {
-        ok: false,
-        status: res.status,
-        message: data.msg || "Pendaftaran gagal."
-      };
-    } catch (err) {
-      const isTimeout = err && err.name === "AbortError";
-      return {
-        ok: false,
-        offline: true,
-        message: isTimeout
-          ? "Koneksi ke ESP32-S3 timeout. Pastikan terhubung ke Wi-Fi S-PLC-DASHBOARD."
-          : "Tidak dapat terhubung ke http://192.168.4.1. Pastikan perangkat terhubung ke Wi-Fi S-PLC-DASHBOARD."
-      };
-    }
+  async function registerUser() {
+    return {
+      ok: false,
+      message: "Pendaftaran akun baru dikelola langsung pada firmware ESP32-S3."
+    };
   }
 
   /**

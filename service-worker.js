@@ -5,7 +5,7 @@
  * namun tetap cepat & bisa dibuka offline.
  */
 
-const CACHE_NAME = "splc-pwa-v1";
+const CACHE_NAME = "splc-pwa-v2";
 
 const PRECACHE_ASSETS = [
   "./",
